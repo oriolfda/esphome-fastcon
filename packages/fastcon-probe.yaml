@@ -3,10 +3,10 @@
 globals:
   - id: fc_probe_addresses
     type: 'std::array<uint64_t, 128>'
-    initial_value: '{}'
+    initial_value: 'std::array<uint64_t, 128>{}'
   - id: fc_probe_counts
     type: 'std::array<uint32_t, 128>'
-    initial_value: '{}'
+    initial_value: 'std::array<uint32_t, 128>{}'
   - id: fc_probe_used
     type: int
     initial_value: '0'
