@@ -2,6 +2,7 @@
 #include "esphome/core/log.h"
 #include "esphome/components/light/color_mode.h"
 #include "fastcon_controller.h"
+#include "fastcon_light.h"
 #include "protocol.h"
 
 namespace esphome
@@ -15,8 +16,8 @@ namespace esphome
             std::lock_guard<std::mutex> lock(queue_mutex_);
             if (queue_.size() >= max_queue_size_)
             {
-                ESP_LOGW(TAG, "Command queue full (size=%d), dropping command for light %d",
-                         queue_.size(), light_id_);
+                ESP_LOGW(TAG, "Command queue full (size=%zu), dropping command for light %lu",
+                         queue_.size(), static_cast<unsigned long>(light_id_));
                 return false;
             }
 
@@ -26,7 +27,7 @@ namespace esphome
             cmd.retries = 0;
 
             queue_.push(cmd);
-            ESP_LOGV(TAG, "Command queued, queue size: %d", queue_.size());
+            ESP_LOGV(TAG, "Command queued, queue size: %zu", queue_.size());
             return true;
         }
 
@@ -47,6 +48,7 @@ namespace esphome
 
         void FastconController::loop()
         {
+            this->groups.flush();
             const uint32_t now = millis();
 
             switch (adv_state_)
@@ -147,6 +149,7 @@ namespace esphome
 
             auto values = state->current_values;
 
+            last_has_rgb_ = last_has_warm_ = false;
             bool is_on = values.is_on();
             if (!is_on)
             {
@@ -219,7 +222,7 @@ namespace esphome
             
             if (is_group) {
                 // FORMAT GROUP: 43 2A A8 [ID_GROUP has been moved to light_id in fastcon_light.h]
-                if (last_has_rgb_ | last_has_warm_)
+                if (light_data.size() == 6)
                 {
                     result_data[0] = 0x93;
                 }
@@ -231,19 +234,19 @@ namespace esphome
                 result_data[3] = light_id_ & 0xFF;
                 std::copy(light_data.begin(), light_data.end(), result_data.begin() + 4);
                 
-                ESP_LOGD(TAG, "Generant comanda GRUP id=%d", light_id_);
+                ESP_LOGD(TAG, "Generant comanda GRUP id=%lu", static_cast<unsigned long>(light_id_));
             } else {
                 // FORMAT SINGLE LIGHT
                 result_data[0] = 2 | (((0x0FFFFFF & (light_data.size() + 1)) << 4));
                 result_data[1] = light_id_;
                 std::copy(light_data.begin(), light_data.end(), result_data.begin() + 2);
                 
-                ESP_LOGD(TAG, "Generant comanda INDIVIDUAL id=%d", light_id_);
+                ESP_LOGD(TAG, "Generant comanda INDIVIDUAL id=%lu", static_cast<unsigned long>(light_id_));
             }
 
             // Debug output - print payload as hex
             auto hex_str = vector_to_hex_string(result_data);
-            ESP_LOGD(TAG, "Inner Payload (%d bytes): %s", result_data.size(), hex_str.data());
+            ESP_LOGD(TAG, "Inner Payload (%zu bytes): %s", result_data.size(), hex_str.data());
 
             return this->generate_command(5, light_id_, result_data, true);
         }

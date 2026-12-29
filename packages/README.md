@@ -37,3 +37,19 @@ directly, without another FastCon light call. They do not copy color or level.
 Use zero transitions as in the packages. These states are inferred from local
 commands, not acknowledgements. Other controllers and wall switches can leave
 them stale. Recheck after address changes or power loss.
+
+### QA diagnostics (ESPHome 2026.12.2)
+
+The controller stores one bit per linked output, initially off. Each accepted
+write updates these bits. The next controller loop mirrors the resulting
+snapshot with LightState::set_external_state. A busy output is retried and
+a newer accepted write wins. A rejected queue insertion does not update the
+bits. On/off projections are independent of HA's last displayed values.
+Only use this branch with ESPHome versions that provide set_external_state.
+
+In debug logs filter for fastcon.sync. TX means a queue attempt, queued=1
+means it was accepted, not that a bulb confirmed receipt. Mirror means an
+indicator update. Snapshot lines list the IDs that the model considers on.
+For an isolated test, turn the full group on, then off, then turn the centre
+on. Check the physical lights, snapshot and HA separately. External automations
+reacting to state changes may issue independent commands.

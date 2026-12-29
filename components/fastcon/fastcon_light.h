@@ -27,13 +27,7 @@ namespace esphome
     
             void setup() override;
             void bind_state(light::LightState *s) { state_ = s; }
-            bool indicator_on() const { return state_->remote_values.is_on(); }
-            void set_indicator(bool on) {
-                if (indicator_on() == on && state_->current_values.is_on() == on) return;
-                state_->current_values.set_state(on);
-                state_->remote_values.set_state(on);
-                state_->publish_state();
-            }
+            bool set_indicator(bool on);
             light::LightTraits get_traits() override;
             void write_state(light::LightState *state) override;
             void set_controller(FastconController *controller);

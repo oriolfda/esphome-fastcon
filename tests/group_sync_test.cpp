@@ -4,8 +4,14 @@
 
 struct Output {
   bool on = false;
-  bool indicator_on() const { return on; }
-  void set_indicator(bool value) { on = value; }
+  bool busy = false;
+  unsigned attempts = 0;
+  bool set_indicator(bool value) {
+    ++attempts;
+    if (busy) return false;
+    on = value;
+    return true;
+  }
 };
 
 int main() {
@@ -25,11 +31,15 @@ int main() {
   for (unsigned initial=0; initial<256; ++initial) {
     for (int source=0; source<27; ++source) {
       for (bool on : {false,true}) {
-        for (int i=0; i<8; ++i) nodes[i].on = initial & (1u<<i);
+        for (int i=0; i<8; ++i) {
+          graph.apply(&nodes[i], initial & (1u<<i));
+          nodes[i].on = !(initial & (1u<<i)); // corrupt every displayed input
+        }
         // Poison every prior group value to catch stale or order-dependent results.
         for (int g=0; g<19; ++g) nodes[8+g].on = (initial & masks[g]) != masks[g];
         nodes[source].on = on;
         graph.apply(&nodes[source],on);
+        graph.flush();
         unsigned mask = source < 8 ? 1u<<source : masks[source-8];
         unsigned expected = on ? initial|mask : initial & ~mask;
         for (int i=0; i<8; ++i) assert(nodes[i].on == bool(expected & (1u<<i)));
@@ -39,5 +49,46 @@ int main() {
       }
     }
   }
+  // All off, then only the centre. LH1 must neither latch ON nor cancel L2.
+  graph.apply(&nodes[8],false);
+  graph.flush();
+  nodes[11].on = true;
+  nodes[1].busy = true;
+  graph.apply(&nodes[24],true);
+  graph.flush();
+  assert(!nodes[11].on && !nodes[1].on);
+  nodes[1].busy = false;
+  graph.flush();
+  assert(nodes[1].on && !nodes[11].on);
+  for (int g=0; g<19; ++g)
+    assert(nodes[8+g].on == (g==10 || g==11 || g==16));
+  unsigned seen = 0;
+  graph.visit_on([&](Output *out){ seen |= 1u << (out - nodes); });
+  assert(seen == (90u | (1u<<18) | (1u<<19) | (1u<<24)));
+  unsigned count = nodes[1].attempts;
+  graph.flush();
+  assert(nodes[1].attempts == count);
+  // Dropped commands cannot leak optimistic state into the model.
+  nodes[0].on = true;
+  graph.apply(&nodes[0],true,false);
+  graph.flush();
+  assert(!nodes[0].on && !nodes[11].on);
+  // A new explicit command wins over any deferred mirror.
+  nodes[1].busy = true;
+  graph.apply(&nodes[8],false);
+  graph.flush();
+  graph.apply(&nodes[1],true);
+  nodes[1].busy = false;
+  graph.flush();
+  assert(nodes[1].on && !nodes[11].on && !nodes[24].on);
+  // Multiple bytes and unlinked outputs.
+  Output more[11];
+  esphome::fastcon::GroupSync<Output> wide;
+  for (int i=0;i<9;++i) wide.add(&more[9],&more[i]);
+  wide.apply(&more[9],true);
+  wide.flush();
+  wide.apply(&more[8],false);
+  wide.flush();
+  assert(more[0].on && !more[8].on && !more[9].on && !more[10].attempts);
   std::printf("%u cases passed\n", cases);
 }
