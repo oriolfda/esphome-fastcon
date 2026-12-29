@@ -16,5 +16,6 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install esphome==2026.12.2
+      - run: g++ -std=c++17 -Wall -Wextra -Werror tests/group_sync_test.cpp -o /tmp/check-groups && /tmp/check-groups
       - run: esphome config tests/fastcon-qa.yaml
       - run: esphome compile tests/fastcon-qa.yaml

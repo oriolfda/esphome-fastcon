@@ -1,5 +1,7 @@
 #pragma once
 
+#include "group_sync.h"
+#include "esphome/components/light/light_state.h"
 #include <queue>
 #include <mutex>
 #include <vector>
@@ -11,6 +13,7 @@ namespace esphome
     namespace fastcon
     {
 
+        class FastconLight;
         class FastconController : public Component
         {
         public:
@@ -24,7 +27,8 @@ namespace esphome
                                                 const std::vector<uint8_t> &light_data,
                                                 bool is_group);
 
-            void queueCommand(uint32_t light_id_, const std::vector<uint8_t> &data);
+            GroupSync<FastconLight> groups;
+            bool queueCommand(uint32_t light_id_, const std::vector<uint8_t> &data);
 
             void clear_queue();
             bool is_queue_empty() const

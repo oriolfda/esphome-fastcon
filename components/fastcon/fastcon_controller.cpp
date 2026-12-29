@@ -10,14 +10,14 @@ namespace esphome
     {
         static const char *const TAG = "fastcon.controller";
 
-        void FastconController::queueCommand(uint32_t light_id_, const std::vector<uint8_t> &data)
+        bool FastconController::queueCommand(uint32_t light_id_, const std::vector<uint8_t> &data)
         {
             std::lock_guard<std::mutex> lock(queue_mutex_);
             if (queue_.size() >= max_queue_size_)
             {
                 ESP_LOGW(TAG, "Command queue full (size=%d), dropping command for light %d",
                          queue_.size(), light_id_);
-                return;
+                return false;
             }
 
             Command cmd;
@@ -27,6 +27,7 @@ namespace esphome
 
             queue_.push(cmd);
             ESP_LOGV(TAG, "Command queued, queue size: %d", queue_.size());
+            return true;
         }
 
         void FastconController::clear_queue()
@@ -241,8 +242,8 @@ namespace esphome
             }
 
             // Debug output - print payload as hex
-            auto hex_str = vector_to_hex_string(result_data).data();
-            ESP_LOGD(TAG, "Inner Payload (%d bytes): %s", result_data.size(), hex_str);
+            auto hex_str = vector_to_hex_string(result_data);
+            ESP_LOGD(TAG, "Inner Payload (%d bytes): %s", result_data.size(), hex_str.data());
 
             return this->generate_command(5, light_id_, result_data, true);
         }

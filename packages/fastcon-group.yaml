@@ -1,8 +1,11 @@
+defaults:
+  members: []
 light:
   - platform: fastcon
     name: ${label}
     output_id: ${target}_out
     group_id: ${address}
+    members: ${members}
     supports_cwww: true
     default_transition_length: 0s
 number:

@@ -19,3 +19,9 @@ packages:
   light_test: !include
     file: ../packages/fastcon-light.yaml
     vars: {target: qa_light, label: "QA Light", address: 1}
+  linked: !include
+    file: ../packages/fastcon-group.yaml
+    vars: {target: linked, label: "QA Linked", address: 210, members: [qa_light_out, other_out]}
+  other: !include
+    file: ../packages/fastcon-light.yaml
+    vars: {target: other, label: "QA Other", address: 2}

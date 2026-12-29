@@ -26,6 +26,14 @@ namespace esphome
             FastconLight(uint8_t light_id) : light_id_(light_id) {}
     
             void setup() override;
+            void bind_state(light::LightState *s) { state_ = s; }
+            bool indicator_on() const { return state_->remote_values.is_on(); }
+            void set_indicator(bool on) {
+                if (indicator_on() == on && state_->current_values.is_on() == on) return;
+                state_->current_values.set_state(on);
+                state_->remote_values.set_state(on);
+                state_->publish_state();
+            }
             light::LightTraits get_traits() override;
             void write_state(light::LightState *state) override;
             void set_controller(FastconController *controller);
@@ -34,6 +42,7 @@ namespace esphome
             void set_has_warm(bool v) { has_warm_ = v; }
 
         protected:
+            light::LightState *state_{nullptr};
             FastconController *controller_{nullptr};
             uint8_t light_id_;
             bool is_group_{false};  // <-- NEW - Indicate this is a group
