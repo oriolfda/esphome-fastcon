@@ -1,0 +1,21 @@
+esphome:
+  name: fastcon-test
+esp32:
+  board: esp32dev
+  framework:
+    type: arduino
+logger:
+esp32_ble_tracker:
+esp32_ble_server:
+external_components:
+  - source: ../components
+fastcon:
+  id: fastcon_controller
+  mesh_key: "01020304"
+packages:
+  group_test: !include
+    file: ../packages/fastcon-group.yaml
+    vars: {target: qa_group, label: "QA Group", address: 201}
+  light_test: !include
+    file: ../packages/fastcon-light.yaml
+    vars: {target: qa_light, label: "QA Light", address: 1}

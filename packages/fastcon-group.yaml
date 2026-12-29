@@ -1,0 +1,24 @@
+light:
+  - platform: fastcon
+    name: ${label}
+    output_id: ${target}_out
+    group_id: ${address}
+    supports_cwww: true
+    default_transition_length: 0s
+number:
+  - platform: template
+    name: ${label} ID
+    id: ${target}_address
+    entity_category: config
+    mode: box
+    min_value: 1
+    max_value: 255
+    step: 1
+    initial_value: ${address}
+    optimistic: true
+    restore_value: true
+    on_value:
+      then:
+        - lambda: |-
+            if (x >= 1 && x <= 255 && x == int(x))
+              id(${target}_out).set_group_id(int(x));
