@@ -14,3 +14,26 @@ physical state feedback. Do not rely on the displayed state after a power cut.
 
 Run esphome compile tests/fastcon-qa.yaml with ESPHome 2026.12.2.
 Only deploy to a test board with your own local configuration and OTA credentials.
+
+## Overlapping groups
+
+The group package accepts an optional list of individual output IDs. For
+example, after including the light package with targets a and b, add this
+entry under packages (adjust the path to your configuration):
+
+    row: !include
+      file: packages/fastcon-group.yaml
+      vars: {target: row, label: "Row", address: 210, members: [a_out, b_out]}
+
+For a remote package supply the same vars on its file entry. Declare ALL
+members. The list describes existing physical group membership, it does not
+program the bulbs. If omitted the group remains independent. Editing an address
+does not edit this list. Each output must represent a distinct physical target.
+
+After a queued group command, project its on/off value onto the individual
+members, then recompute every linked group using all members ON. A queued
+individual write only triggers the recomputation. Indicator updates publish
+directly, without another FastCon light call. They do not copy color or level.
+Use zero transitions as in the packages. These states are inferred from local
+commands, not acknowledgements. Other controllers and wall switches can leave
+them stale. Recheck after address changes or power loss.

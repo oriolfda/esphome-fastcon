@@ -10,7 +10,7 @@ struct Output {
 
 int main() {
   // Synthetic 2 x 4 grid (top row bits 0,1,4,5; bottom row 2,3,6,7).
-  constexpr unsigned masks[] = {255,15,240,3,12,48,192,51,204,5,10,80,160,105,150,165,90,129,36};
+  constexpr unsigned masks[] = {255,15,240,3,12,48,192,51,204,5,10,80,160,153,102,165,90,129,36};
   Output nodes[27];
   esphome::fastcon::GroupSync<Output> graph;
   unsigned edges = 0;
