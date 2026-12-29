@@ -3,6 +3,7 @@
 #include "esphome/components/light/color_mode.h"
 #include "fastcon_controller.h"
 #include "fastcon_light.h"
+#include "fastcon_cct.h"
 #include "protocol.h"
 
 namespace esphome
@@ -186,28 +187,8 @@ namespace esphome
                 light_data[5] = static_cast<uint8_t>(values.get_cold_white() * 255.0f);
             }
 
-            // TODO figure out if we can use these, and how
-            bool has_temp = (static_cast<uint8_t>(color_mode) & static_cast<uint8_t>(light::ColorCapability::COLOR_TEMPERATURE)) != 0;
-            if (has_temp)
-            {
-                float temperature = values.get_color_temperature();
-                if (temperature < 153)
-                {
-                    light_data[4] = 0xff;
-                    light_data[5] = 0x00;
-                }
-                else if (temperature > 500)
-                {
-                    light_data[4] = 0x00;
-                    light_data[5] = 0xff;
-                }
-                else
-                {
-                    // Linear interpolation between (153, 0xff) and (500, 0x00)
-                    light_data[4] = (uint8_t)(((500 - temperature) * 255.0f + (temperature - 153) * 0x00) / (500 - 153));
-                    light_data[5] = (uint8_t)(((temperature - 153) * 255.0f + (500 - temperature) * 0x00) / (500 - 153));
-                }
-            }
+            if ((static_cast<uint8_t>(color_mode) & static_cast<uint8_t>(light::ColorCapability::COLOR_TEMPERATURE)) != 0)
+                cct::mix(values.get_color_temperature(), light_data[4], light_data[5]);
 
             return light_data;
         }

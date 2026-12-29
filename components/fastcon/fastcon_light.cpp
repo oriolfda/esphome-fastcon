@@ -2,6 +2,7 @@
 #include <cstdio>
 #include "esphome/core/log.h"
 #include "fastcon_light.h"
+#include "fastcon_cct.h"
 #include "fastcon_controller.h"
 #include "utils.h"
 
@@ -34,8 +35,8 @@ namespace esphome
         {
             auto traits = light::LightTraits();
             traits.set_supported_color_modes({light::ColorMode::RGB, light::ColorMode::WHITE, light::ColorMode::COLD_WARM_WHITE});
-            traits.set_min_mireds(153);
-            traits.set_max_mireds(500);
+            traits.set_min_mireds(cct::COLD_MIREDS);
+            traits.set_max_mireds(cct::WARM_MIREDS);
             return traits;
         }
 
