@@ -8,13 +8,40 @@ struct GattWatch {
   unsigned requested=0, actual=0;
   uint8_t type=0;
   bool pending=false, owned=false, up=false, failed=false;
-  void offer(uint64_t air,uint8_t kind,uint32_t now) {
-    if(owned || !air || kind>1) return;
-    address=air; type=kind; seen=now; pending=true;
+  unsigned slot=1, attempts=0, avoid=4;
+  bool returned=false;
+  static bool mesh(const uint8_t *p, unsigned n) {
+    while(n) {
+      unsigned len=*p++;
+      if(!len || len>=n) break;
+      if((p[0]==8 || p[0]==9) && len>=6 && p[1]=='M' && p[2]=='E' &&
+         p[3]=='S' && p[4]=='H' && p[5]=='_') return true;
+      if(p[0]==0x16 && len>=3 && p[1]==0x28 && p[2]==0x18) return true;
+      if(p[0]==2 || p[0]==3)
+        for(unsigned j=1;j+1<len;j+=2) if(p[j]==0x28 && p[j+1]==0x18) return true;
+      n-=len+1; p+=len;
+    }
+    return false;
+  }
+  void offer(unsigned index,uint64_t air,uint8_t kind,uint32_t now) {
+    if(up || !air || kind>1 || index>=4) return;
+    if(failed) returned=true;
+    if(owned) return;
+    if(pending && now-seen<1200 && (index==avoid || (slot==1 && avoid!=1))) return;
+    slot=index; address=air; type=kind; seen=now; pending=true;
+  }
+  bool ready(uint32_t now) const {
+    return pending && now-seen<1500 && (slot!=avoid || now-since>=2500);
+  }
+  void lost(uint32_t now) {
+    if(up){ returned=false; attempts=0; avoid=4; }
+    else avoid=slot;
+    up=owned=pending=false; failed=true; actual=requested=0; since=now;
   }
   std::string report() const {
     if(up) return actual ? "GATT ON - " + std::to_string(actual*10) + " ms" : "GATT ON";
-    if(owned) return "Connectant";
+    if(owned) return "Connectant #" + std::to_string(attempts);
+    if(returned && failed) return "Retorn detectat - esperant GATT";
     return failed ? "Sense enllac - reintent amb anunci" : "Esperant anunci";
   }
 };

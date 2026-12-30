@@ -6,6 +6,23 @@
 using namespace esphome::fastcon;
 int main() {
   {
+    GattWatch w;
+    uint8_t name[]={6,9,'M','E','S','H','_'}, proxy[]={3,3,0x28,0x18}, other[]={3,3,0x27,0x18};
+    assert(w.mesh(name,sizeof(name)) && w.mesh(proxy,sizeof(proxy)));
+    assert(!w.mesh(name,6) && !w.mesh(other,sizeof(other)));
+    w.up=w.owned=true;
+    w.lost(0);
+    w.offer(1,123,0,10000);
+    assert(w.returned && w.ready(10001));
+    w.owned=true;
+    w.lost(30000);
+    w.offer(1,123,0,30001);
+    assert(!w.ready(30002));
+    w.offer(2,456,0,30003);
+    assert(w.ready(30004) && w.slot==2 && w.address==456);
+    assert(!w.ready(32000));
+  }
+  {
     CircuitPresence c;
     c.link_tick(false,0,30000); assert(c.state==-1 && !c.publish);
     c.link_tick(true,1,30000); assert(c.publish && !c.scene);

@@ -91,9 +91,14 @@ esp32_ble_tracker:
               mac = m.mac.observe(mac, millis(), matches(raw,id(fc_saved_1),id(fc_set_1)) ? 1 :
                   matches(raw,id(fc_saved_2),id(fc_set_2)) ? 2 : 0);
               if (id(fc_dual).state && id(fc_monitor).state && m.mac.valid)
-                for(int i=0;i<2;++i)
-                  if(mac==m.mac.sets[i][1])
-                    id(fastcon_controller).watches[i].offer(air,uint8_t(x.get_scan_result().ble_addr_type),millis());
+                for(int i=0;i<2;++i) for(unsigned j=0;j<4;++j) {
+                  if(mac!=m.mac.sets[i][j]) continue;
+                  const auto &s=x.get_scan_result();
+                  using esphome::fastcon::GattWatch;
+                  unsigned a=s.adv_data_len, b=s.scan_rsp_len;
+                  if(a+b<=sizeof(s.ble_adv) && (GattWatch::mesh(s.ble_adv,a) || GattWatch::mesh(s.ble_adv+a,b)))
+                    id(fastcon_controller).watches[i].offer(j,air,uint8_t(s.ble_addr_type),millis());
+                }
               auto &link = id(fastcon_controller).link_test;
               if (link.stage == esphome::fastcon::GattTrial::LISTEN && m.mac.valid) {
                 for (unsigned i=0;i<8;i++)
@@ -179,7 +184,7 @@ text_sensor:
     update_interval: 1s
     lambda: |-
       if(id(fc_dual).state && id(fc_monitor).state)
-        return std::string("L2 ") + id(fastcon_controller).watches[0].report() + " | R2 " + id(fastcon_controller).watches[1].report();
+        return std::string("L") + std::to_string(1+id(fastcon_controller).watches[0].slot) + " " + id(fastcon_controller).watches[0].report() + " | R" + std::to_string(1+id(fastcon_controller).watches[1].slot) + " " + id(fastcon_controller).watches[1].report();
       return id(fastcon_controller).link_test.status;
   - platform: template
     name: "QA Prova RX Estat"
@@ -214,7 +219,7 @@ text_sensor:
   - platform: template
     name: "QA BLE Senyal Luz 1"
     entity_category: diagnostic
-    update_interval: 2s
+    update_interval: 1s
     lambda: |-
       if (id(fc_source_1).active_index().value_or(0)) return std::string("Manual");
       if (!id(fc_monitor).state || id(fc_trial_phase)) return std::string("Pausa");
@@ -241,7 +246,7 @@ text_sensor:
   - platform: template
     name: "QA BLE Senyal Luz 2"
     entity_category: diagnostic
-    update_interval: 2s
+    update_interval: 1s
     lambda: |-
       if (id(fc_source_2).active_index().value_or(0)) return std::string("Manual");
       if (!id(fc_monitor).state || id(fc_trial_phase)) return std::string("Pausa");
@@ -835,18 +840,18 @@ interval:
             auto &w = id(fastcon_controller).watches[i];
             const bool free_client = client->state()==esphome::esp32_ble_tracker::ClientState::IDLE;
             if(!id(fc_monitor).state || !id(fc_dual).state || !m.mac.valid || link.active() ||
-                (w.owned && w.target!=m.mac.sets[i][1])) {
+                (w.owned && w.target!=m.mac.sets[i][w.slot])) {
               if(w.owned && !free_client) client->disconnect();
               if(w.owned) m.line[i].reset(now);
               w={};
               continue;
             }
             if(!w.owned){
-              if(!busy && free_client && w.pending && now-w.seen<2500){
+              if(!busy && free_client && w.ready(now)){
                 client->set_address(w.address);
                 client->set_remote_addr_type(static_cast<esp_ble_addr_type_t>(w.type));
-                w.target=m.mac.sets[i][1];
-                w.pending=false;
+                w.target=m.mac.sets[i][w.slot];
+                w.pending=false; ++w.attempts;
                 w.owned=busy=true;
                 w.since=now;
                 client->connect();
@@ -855,11 +860,11 @@ interval:
             }
             if(!client->connected()){
               if(free_client && (w.up || now-w.since>500)){
-                w={}; w.failed=true;
+                w.lost(now);
               } else if(!w.up && now-w.since>30000) client->disconnect();
               continue;
             }
-            if(!w.up){ w.up=true; w.since=now; }
+            if(!w.up){ w.up=true; w.returned=false; w.since=now; }
             if(now-w.checked<1000) continue;
             w.checked=now;
             esp_ble_conn_update_params_t params{};
@@ -915,7 +920,9 @@ interval:
             if (!saved[i]) continue;
             auto &line = m.line[i];
             if (id(fc_dual).state) {
-              line.link_tick(id(fastcon_controller).watches[i].up, now, uint32_t(id(fc_timeout).state * 1000));
+              auto &watch=id(fastcon_controller).watches[i];
+              if(line.state==0 && watch.returned && !watch.up) continue;
+              line.link_tick(watch.up, now, uint32_t(id(fc_timeout).state * 1000));
             } else line.tick(now, detect, uint32_t(id(fc_timeout).state * 1000), m.background(now, line.last), uint32_t(id(fc_slow).state * 1000));
             const bool on = line.state == 1;
             if (line.publish) {
