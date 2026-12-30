@@ -1,6 +1,9 @@
 # Optional QA probe. Merge into an existing esp32_ble_tracker.
 # Press once per 30 s sample. Device numbers last until reboot.
 globals:
+  - id: fc_scene_tx
+    type: uint32_t
+    initial_value: '0'
   - id: fc_probe_addresses
     type: 'std::array<uint64_t, 128>'
     initial_value: 'std::array<uint64_t, 128>{}'
@@ -179,6 +182,16 @@ text:
             if (id(fc_use_mac).state) m.reset(millis());
 
 text_sensor:
+  - platform: template
+    name: "QA Horaris Luz 1"
+    id: fc_reason1
+    entity_category: diagnostic
+    update_interval: never
+  - platform: template
+    name: "QA Horaris Luz 2"
+    id: fc_reason2
+    entity_category: diagnostic
+    update_interval: never
   - platform: template
     name: "QA GATT Estat"
     entity_category: diagnostic
@@ -847,9 +860,8 @@ interval:
               w={};
               continue;
             }
-            w.check_mesh(now,busy);
             if(!w.owned){
-              if(!busy && free_client && w.ready(now)){
+              if(!busy && free_client && w.ready(now) && !(id(fc_auto).state && (m.line[i].qualified || now-id(fc_scene_tx)<1100))){
                 client->set_address(w.address);
                 client->set_remote_addr_type(static_cast<esp_ble_addr_type_t>(w.type));
                 w.target=m.mac.sets[i][w.slot];
@@ -866,7 +878,7 @@ interval:
               } else if(!w.up && now-w.since>30000) client->disconnect();
               continue;
             }
-            if(!w.up){ w.up=true; w.inferred=w.verifying=w.returned=false; w.since=now; }
+            if(!w.up){ w.up=true; w.returned=false; w.since=now; }
             if(now-w.checked<1000) continue;
             w.checked=now;
             esp_ble_conn_update_params_t params{};
@@ -913,6 +925,10 @@ interval:
           const int source[] = {int(id(fc_source_1).active_index().value_or(0)),
                                 int(id(fc_source_2).active_index().value_or(0))};
           const uint32_t detect = uint32_t(id(fc_detect).state * 1000);
+          auto reason  = [&](int i, const std::string &msg) {
+            if(i==0) id(fc_reason1).publish_state(msg);
+            else id(fc_reason2).publish_state(msg);
+          };
           bool changed[2]{};
           for (int i = 0; i < 2; ++i) {
             if (source[i]) {
@@ -921,14 +937,21 @@ interval:
             }
             if (!saved[i]) continue;
             auto &line = m.line[i];
+            const int previous=line.state;
             if (id(fc_dual).state) {
               auto &watch=id(fastcon_controller).watches[i];
-              line.link_tick(watch.powered(), now, uint32_t(id(fc_timeout).state * 1000), watch.inferred);
+              line.link_tick(watch.powered(), now, uint32_t(id(fc_timeout).state * 1000));
             } else line.tick(now, detect, uint32_t(id(fc_timeout).state * 1000), m.background(now, line.last), uint32_t(id(fc_slow).state * 1000));
             const bool on = line.state == 1;
             if (line.publish) {
               if (i == 0) id(fc_supply_1).publish_state(on);
               else id(fc_supply_2).publish_state(on);
+            }
+            if(line.publish && !line.scene) {
+              if(!id(fc_auto).state) reason(i,"Horaris desactivats");
+              else if(previous<0) reason(i,"Sincronitzacio inicial");
+              else if(on) reason(i,"ON - tall curt, sense escena");
+              else reason(i,"OFF - esperant "+std::to_string(int(id(fc_timeout).state))+" s");
             }
             changed[i] = line.scene;
             if (line.scene) {
@@ -936,17 +959,28 @@ interval:
               id(fastcon_controller).groups.apply(out, on);
             }
           }
-          if (!id(fc_auto).state || !saved[0] || !saved[1]) return;
+          if(!changed[0] && !changed[1]) return;
           auto clock = id(fc_clock).now();
           const int test = int(id(fc_test_hour).active_index().value_or(0));
-          if (!test && !clock.is_valid()) return;
+
           const int minutes = test ? (test - 1) * 60 : clock.hour * 60 + clock.minute;
           for (int i = 0; i < 2; ++i) {
             if (!changed[i]) continue;
+            if(!id(fc_auto).state){ reason(i,"Horaris desactivats"); continue; }
+            if(!test && !clock.is_valid()){ reason(i,"Sense hora de HA"); continue; }
+            if(!(id(fc_morning).state < id(fc_day).state && id(fc_day).state < id(fc_night).state)){
+              reason(i,"Revisa hores: mati < dia < nit"); continue;
+            }
             const bool up = m.line[i].state == 1;
             auto action = esphome::fastcon::schedule(minutes, int(id(fc_night).state)*60,
                 int(id(fc_morning).state)*60, int(id(fc_day).state)*60, up,
                 m.line[1].state == 1, id(fc_fallback).state && m.line[1].state == 0);
+            std::string prefix=std::to_string(minutes/60)+" h "+(test?"prova ":"")+(up?"ON - ":"OFF - ");
+            reason(i,prefix+(action==PowerAction::WARM?"Ordre calida":
+              action==PowerAction::RIGHT?"Ordre R2":action==PowerAction::LEFT?"Ordre L2":
+              action==PowerAction::OTHER_OFF?(m.line[1-i].state==1?"Ordre apagar altre":"Altre circuit sense ON"):
+              up?"R2 sense ON i sense alternativa":"Fora de nit"));
+            if(action!=PowerAction::NONE) id(fc_scene_tx)=now;
             auto *own = i == 0 ? id(luz_1_light_state) : id(luz_2_light_state);
             auto *other = i == 1 ? id(luz_1_light_state) : id(luz_2_light_state);
             if (action == PowerAction::OTHER_OFF && m.line[1-i].state == 1)

@@ -56,14 +56,8 @@ struct CircuitPresence {
   bool ready = false, irregular = false;
   bool publish = false, scene = false;
   void reset(uint32_t) { *this = {}; }
-  void link_tick(bool up, uint32_t now, uint32_t hold, bool inferred=false) {
+  void link_tick(bool up, uint32_t now, uint32_t hold) {
     publish = scene = false;
-    if(inferred && !up) {
-      publish = state != 0;
-      state = 0;
-      qualified = false;
-      return;
-    }
     if (up) {
       publish = state != 1;
       scene = state == 0 && qualified;

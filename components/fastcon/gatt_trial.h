@@ -9,17 +9,7 @@ struct GattWatch {
   uint8_t type=0;
   bool pending=false, owned=false, up=false, failed=false;
   unsigned slot=1, attempts=0, avoid=4;
-  bool returned=false, verifying=false, inferred=false;
-  uint32_t last_mesh=0, verify_start=0;
-  void check_mesh(uint32_t now, bool busy) {
-    if(up) { inferred=verifying=false; return; }
-    if(!returned || now-last_mesh<90000 || busy) { verifying=false; return; }
-    if(!verifying) { verifying=true; verify_start=now; return; }
-    if(now-verify_start>=20000) {
-      returned=verifying=pending=false;
-      inferred=true;
-    }
-  }
+  bool returned=false;
   bool powered() const { return up || returned; }
   static bool mesh(const uint8_t *p, unsigned n) {
     while(n) {
@@ -36,8 +26,7 @@ struct GattWatch {
   }
   void offer(unsigned index,uint64_t air,uint8_t kind,uint32_t now) {
     if(up || !air || kind>1 || index>=4) return;
-    last_mesh=now;
-    verifying=inferred=false;
+    // Only loss of an established link can clear this evidence.
     returned=true;
     if(owned) return;
     if(pending && now-seen<1200 && (index==avoid || (slot==1 && avoid!=1))) return;
@@ -47,14 +36,12 @@ struct GattWatch {
     return pending && now-seen<1500 && (slot!=avoid || now-since>=2500);
   }
   void lost(uint32_t now) {
-    if(up){ inferred=verifying=returned=false; attempts=0; avoid=4; }
+    if(up){ returned=false; attempts=0; avoid=4; }
     else avoid=slot;
     up=owned=pending=false; failed=true; actual=requested=0; since=now;
   }
   std::string report() const {
     if(up) return actual ? "GATT ON - " + std::to_string(actual*10) + " ms" : "GATT ON";
-    if(inferred) return "OFF estimat - sense MESH ni GATT";
-    if(verifying) return "MESH ON - verificant retorn";
     if(returned) return owned ? "MESH ON - connectant GATT #" + std::to_string(attempts)
                               : "MESH ON - esperant GATT";
     if(owned) return "Connectant #" + std::to_string(attempts);

@@ -6,23 +6,14 @@
 using namespace esphome::fastcon;
 int main() {
   {
-    GattWatch w;
-    CircuitPresence c;
-    auto tick=[&](uint32_t t,bool busy=false){
-      w.check_mesh(t,busy);
-      c.link_tick(w.powered(),t,30000,w.inferred);
-    };
-    w.offer(1,123,0,10); tick(10);
-    tick(90010); assert(w.verifying && c.state==1);
-    w.offer(2,456,0,109999); tick(110010); assert(!w.verifying && c.state==1);
-    tick(200000); tick(215000,true); tick(220000);
-    tick(239999); assert(c.state==1);
-    tick(240000); assert(w.inferred && c.state==0 && c.publish && !c.scene);
-    tick(280000); assert(!c.publish && !c.scene);
-    w.offer(1,123,0,280100); tick(280100);
-    assert(c.state==1 && c.publish && !c.scene && !w.inferred);
-    w.up=true; tick(400000); assert(!w.verifying && c.state==1);
-    w.lost(400100); tick(400100); tick(430100); assert(c.scene);
+    CircuitPresence line;
+    line.link_tick(true,0,30000);
+    line.link_tick(false,5000,30000);
+    line.link_tick(false,35000,30000);
+    assert(line.scene && schedule(23*60,1380,360,480,false,true,true)==PowerAction::OTHER_OFF);
+    line.link_tick(true,40000,30000);
+    assert(line.publish && line.scene && schedule(7*60,1380,360,480,true,true,true)==PowerAction::RIGHT);
+    line.link_tick(true,41000,30000); assert(!line.scene);
   }
   {
     GattWatch w;
