@@ -30,6 +30,11 @@ namespace esphome
             void dawn_off() {
                 if (state_) state_->turn_off().set_transition_length(0u).perform();
             }
+            void retry_dawn_off() {
+                // Retry a missed radio transmission only while HA still requests OFF.
+                if (state_ && !state_->remote_values.is_on() && !state_->current_values.is_on())
+                    this->write_state(state_);
+            }
             bool set_indicator(bool on);
             light::LightTraits get_traits() override;
             void write_state(light::LightState *state) override;

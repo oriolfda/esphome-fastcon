@@ -475,6 +475,7 @@ script:
           if (!id(fc_auto).state || !id(fc_monitor).state || id(fc_trial_phase)) return;
           auto &m = id(fastcon_controller).power;
           if (m.line[right ? 1 : 0].state != 1) return;
+          id(fc_scene_tx) = millis();
           auto *other = right ? id(luz_1_light_state) : id(luz_2_light_state);
           if (m.line[right ? 0 : 1].state == 1) other->turn_off().set_transition_length(0u).perform();
           auto *circuit = right ? id(luz_2_out) : id(luz_1_out);
@@ -482,6 +483,22 @@ script:
           id(fastcon_controller).groups.visit_members(circuit, [except](auto *out) {
             if (out != except) out->dawn_off();
           });
+
+      - repeat:
+          count: 2
+          then:
+            - delay: 650ms
+            - lambda: |-
+                if (!id(fc_auto).state || !id(fc_monitor).state || id(fc_trial_phase)) return;
+                if (id(fastcon_controller).power.line[right ? 1 : 0].state != 1) return;
+                auto *wanted = right ? id(r2_light_state) : id(l2_light_state);
+                if (!wanted->remote_values.is_on()) return;
+                auto *circuit = right ? id(luz_2_out) : id(luz_1_out);
+                auto *except = right ? id(r2_out) : id(l2_out);
+                id(fc_scene_tx) = millis();
+                id(fastcon_controller).groups.visit_members(circuit, [except](auto *out) {
+                  if (out != except) out->retry_dawn_off();
+                });
 
   - id: fc_probe_reset
     then:

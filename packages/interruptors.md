@@ -138,3 +138,6 @@ El monitor permanent accepta qualsevol de les quatre MAC del circuit amb nom MES
 
 ### Diagnòstic d’horaris
 Activa QA Horaris i QA BLE Monitor amb les fonts en Auto BLE. QA Horaris Luz 1 i Luz 2 indiquen l’última decisió automàtica per circuit. Una ordre indica la selecció de l’escena, sense confirmació de recepció. Canviar l’hora de prova no genera cap ordre. El tall llarg es mesura des de l’OFF detectat. GATT dona prioritat a la transmissió durant 1,1 s. Sense GATT, un silenci MESH no força OFF.
+
+### Reintents del matí
+Després de regular R2 (o L2 com a alternativa), s’apaguen els altres membres del circuit als 300 ms. Es repeteixen els OFF individuals 650 i 1300 ms després si continuen en OFF lògic, la bombeta seleccionada segueix en ON i el circuit té alimentació. Cada passada ajorna els nous intents GATT 1,1 s. No hi ha confirmació física de recepció.
