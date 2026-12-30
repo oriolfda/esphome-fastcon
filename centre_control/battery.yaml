@@ -1,0 +1,91 @@
+# Same divider and indicative curve as the original centre-control.
+output:
+  - platform: gpio
+    id: led_red
+    pin: {number: 22, inverted: true}
+  - platform: gpio
+    id: led_green
+    pin: {number: 16, inverted: true}
+  - platform: gpio
+    id: led_blue
+    pin: {number: 17, inverted: true}
+binary_sensor:
+  - platform: template
+    name: Battery Charging
+    id: battery_charging
+    icon: mdi:battery-charging
+sensor:
+  - platform: adc
+    pin: GPIO34
+    id: battery_voltage
+    name: Battery Voltage
+    attenuation: 12db
+    update_interval: 2s
+    accuracy_decimals: 2
+    filters:
+      - multiply: 2.0
+      - sliding_window_moving_average:
+          window_size: 10
+          send_every: 1
+          send_first_at: 5
+    on_value:
+      - lambda: |-
+          static float baseline = NAN;
+          static uint32_t start = 0;
+          static bool lit = false;
+          const bool now_lit = id(backlight).remote_values.is_on();
+          const uint32_t now = millis();
+          if (!std::isfinite(x) || x < 2.5f || x > 4.5f) {
+            baseline = NAN;
+            id(battery_charging).publish_state(false);
+            id(battery_level).publish_state(NAN);
+            return;
+          }
+          // Discard the moving average while backlight load is changing.
+          if (!std::isfinite(baseline) || lit != now_lit) {
+            lit = now_lit;
+            baseline = x;
+            start = now;
+          } else if (now-start < 20000) {
+            baseline = x;
+          } else if (now-start >= 50000) {
+            id(battery_charging).publish_state(x-baseline > 0.015f);
+            start = now;
+            baseline = x;
+          }
+          constexpr float volts[] = {3.40f,3.50f,3.60f,3.70f,3.80f,3.90f,4.00f,4.10f,4.24f};
+          constexpr int pct[] = {0,10,20,35,50,65,80,90,100};
+          float level = x <= volts[0] ? 0 : 100;
+          for (int i=1; i<9; i++) {
+            if (x > volts[i-1] && x <= volts[i]) {
+              level = pct[i-1]+(pct[i]-pct[i-1])*(x-volts[i-1])/(volts[i]-volts[i-1]);
+              break;
+            }
+          }
+          id(battery_level).publish_state(level);
+  - platform: template
+    id: battery_level
+    name: Battery Level
+    unit_of_measurement: "%"
+    device_class: battery
+    accuracy_decimals: 0
+    update_interval: never
+    on_value:
+      - lambda: |-
+          bool valid = std::isfinite(x);
+          int level = valid ? int(x+0.5f) : 0;
+          bool charging = valid && id(battery_charging).state;
+          lv_bar_set_value(id(battery_bar), level, LV_ANIM_OFF);
+          if (valid) lv_label_set_text_fmt(id(battery_pct), "%s%d%%", charging ? "+" : "", level);
+          else lv_label_set_text(id(battery_pct), "--%");
+          if (charging && level<50) id(led_red).turn_on(); else id(led_red).turn_off();
+          if (charging && level>=50 && level<100) id(led_blue).turn_on(); else id(led_blue).turn_off();
+          if (charging && level>=100) id(led_green).turn_on(); else id(led_green).turn_off();
+interval:
+  - interval: 60s
+    then:
+      - if:
+          condition:
+            lambda: 'return id(battery_voltage).state >= 2.5f && id(battery_voltage).state < 3.3f;'
+          then:
+            - light.turn_off: backlight

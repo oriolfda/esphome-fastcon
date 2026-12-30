@@ -23,7 +23,17 @@ touchscreen:
     id: digitizer
     spi_id: touch_bus
     cs_pin: 33
-    interrupt_pin: 36
+    update_interval: 50ms
+    threshold: 350
+    on_touch:
+      - lambda: |-
+          id(wake_touch) = !id(backlight).remote_values.is_on();
+      - if:
+          condition:
+            lambda: 'return id(wake_touch);'
+          then:
+            - light.turn_on: backlight
+      - script.execute: screen_timer
     calibration: {x_min: 250, x_max: 3750, y_min: 250, y_max: 3750}
     transform:
       swap_xy: true
@@ -37,4 +47,22 @@ light:
     name: "Pantalla"
     id: backlight
     restore_mode: ALWAYS_ON
+    on_turn_on:
+      - script.execute: screen_timer
     default_transition_length: 200ms
+
+globals:
+  - id: wake_touch
+    type: bool
+    initial_value: 'false'
+script:
+  - id: screen_timer
+    mode: restart
+    then:
+      - delay: 30s
+      - light.turn_off: backlight
+esphome:
+  on_boot:
+    priority: -100
+    then:
+      - script.execute: screen_timer

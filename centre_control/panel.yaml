@@ -2,6 +2,7 @@ substitutions:
   cc_prefix: fastcon_qa_qa_
 packages:
   hardware: !include hardware.yaml
+  battery: !include battery.yaml
 text_sensor:
   - !include {file: state.yaml, vars: {key: l1}}
   - !include {file: state.yaml, vars: {key: l2}}
@@ -62,10 +63,29 @@ lvgl:
     widgets:
       - label:
           id: connection
-          align: TOP_MID
+          x: 8
           y: 7
           text_color: 0x70D9CA
           text: "Connectant..."
+      - bar:
+          id: battery_bar
+          x: 207
+          y: 10
+          width: 52
+          height: 9
+          min_value: 0
+          max_value: 100
+          value: 0
+          bg_color: 0x34445B
+          indicator:
+            bg_color: 0x70D9CA
+      - label:
+          id: battery_pct
+          align: TOP_RIGHT
+          x: -7
+          y: 7
+          text: "--%"
+          text_color: 0xFFFFFF
       - !include {file: tile.yaml, vars: {key: luz_1, caption: "Luz 1", px: 7, py: 199, w: 98, h: 36}}
       - !include {file: tile.yaml, vars: {key: llum, caption: "Tot", px: 111, py: 199, w: 98, h: 36}}
       - !include {file: tile.yaml, vars: {key: luz_2, caption: "Luz 2", px: 215, py: 199, w: 98, h: 36}}
@@ -111,10 +131,10 @@ lvgl:
               - label: {align: CENTER, text: "Zones", text_color: 0xFFFFFF}
         - !include {file: tile.yaml, vars: {key: l1, caption: "L1", px: 7, py: 74, w: 72, h: 58}}
         - !include {file: tile.yaml, vars: {key: l2, caption: "L2", px: 85, py: 74, w: 72, h: 58}}
-        - !include {file: tile.yaml, vars: {key: l3, caption: "L3", px: 163, py: 74, w: 72, h: 58}}
-        - !include {file: tile.yaml, vars: {key: l4, caption: "L4", px: 241, py: 74, w: 72, h: 58}}
-        - !include {file: tile.yaml, vars: {key: r1, caption: "R1", px: 7, py: 138, w: 72, h: 58}}
-        - !include {file: tile.yaml, vars: {key: r2, caption: "R2", px: 85, py: 138, w: 72, h: 58}}
+        - !include {file: tile.yaml, vars: {key: l3, caption: "L3", px: 7, py: 138, w: 72, h: 58}}
+        - !include {file: tile.yaml, vars: {key: l4, caption: "L4", px: 85, py: 138, w: 72, h: 58}}
+        - !include {file: tile.yaml, vars: {key: r1, caption: "R1", px: 163, py: 74, w: 72, h: 58}}
+        - !include {file: tile.yaml, vars: {key: r2, caption: "R2", px: 241, py: 74, w: 72, h: 58}}
         - !include {file: tile.yaml, vars: {key: r3, caption: "R3", px: 163, py: 138, w: 72, h: 58}}
         - !include {file: tile.yaml, vars: {key: r4, caption: "R4", px: 241, py: 138, w: 72, h: 58}}
     - id: page_1

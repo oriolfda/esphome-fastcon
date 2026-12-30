@@ -25,4 +25,8 @@ Després de validar, instal·la per USB si la placa no té OTA. A HA afegeix la 
 1. Amb alimentació USB, comprova la imatge horitzontal i toca Llums, Grups i Zones. Si els eixos no coincideixen, revisa transform i calibration a hardware.yaml.
 2. Comprova I1 i I2. Un interrogant indica estat desconegut. El color ambre indica ON, el blanc OFF i el gris una entitat sense estat vàlid. Sense HA no s’envien ordres i els colors poden conservar l’última lectura.
 3. Amb I1 alimentat, toca L1 i comprova el retorn a HA. Canvia L1 des del mòbil i comprova el color. Prova Luz 1 i Tot. El panell no canvia els interruptors físics.
-4. Ajusta la retroil·luminació des de l’entitat Pantalla. No hi ha gestió de bateria en aquesta versió.
+4. Ajusta la retroil·luminació des de l’entitat Pantalla. Després de 30 s sense tocar-la s’apaga. El primer toc la desperta sense enviar ordres de llum. La disposició és L1 L2 R1 R2 a dalt i L3 L4 R3 R4 a baix. El tàctil fa servir el perfil dev de 50 ms i llindar 350.
+
+## Bateria
+
+La lectura de GPIO34 conserva el factor 2 i la corba de l’antic panell. El percentatge és aproximat. El signe + i Battery Charging indiquen una pujada de tensió estimada durant 30 s amb retroil·luminació estable després de 20 s de marge. No mesuren la connexió USB. El LED indica vermell per sota del 50%, blau des del 50% i verd al 100% quan es detecta aquesta pujada. Sense lectura plausible apareix --%. No es pot distingir sempre una placa alimentada només per USB. La comprovació de 3,3 V només apaga la retroil·luminació.

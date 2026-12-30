@@ -11,6 +11,7 @@ button:
     - if:
         condition:
           and:
+            - lambda: 'return !id(wake_touch) && id(backlight).remote_values.is_on();'
             - api.connected:
                 state_subscription_only: true
             - lambda: 'return id(ha_${key}).state == "on" || id(ha_${key}).state == "off";'
