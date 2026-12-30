@@ -105,7 +105,7 @@ text_sensor:
       if (!id(fc_saved_1)) return std::string("Pendent Luz 1");
       if (!id(fc_saved_2)) return std::string("Pendent Luz 2");
       if (!id(fc_monitor).state) return std::string("Calibrats - monitor aturat");
-      if (!id(fc_clock).now().is_valid()) return std::string("Calibrats - esperant hora");
+      if (!id(fc_test_hour).active_index().value_or(0) && !id(fc_clock).now().is_valid()) return std::string("Calibrats - esperant hora");
       if (!(id(fc_morning).state < id(fc_day).state && id(fc_day).state < id(fc_night).state))
         return std::string("Calibrats - revisa horaris");
       return std::string(id(fc_auto).state ? "Calibrats - horaris actius" : "Calibrats - monitor actiu");
@@ -172,7 +172,56 @@ esphome:
       then:
         - script.execute: fc_probe_reset
 
+# Index zero uses real time. Other entries freeze only the scene decision.
+select:
+  - platform: template
+    name: "QA Hora de prova"
+    id: fc_test_hour
+    optimistic: true
+    restore_value: false
+    initial_option: "Hora real"
+    options:
+      - "Hora real"
+      - "00:00"
+      - "01:00"
+      - "02:00"
+      - "03:00"
+      - "04:00"
+      - "05:00"
+      - "06:00"
+      - "07:00"
+      - "08:00"
+      - "09:00"
+      - "10:00"
+      - "11:00"
+      - "12:00"
+      - "13:00"
+      - "14:00"
+      - "15:00"
+      - "16:00"
+      - "17:00"
+      - "18:00"
+      - "19:00"
+      - "20:00"
+      - "21:00"
+      - "22:00"
+      - "23:00"
+    on_value:
+      then:
+        - if:
+            condition:
+              lambda: 'return i != 0;'
+            then:
+              - script.execute: fc_end_test
+
 script:
+  - id: fc_end_test
+    mode: restart
+    then:
+      - delay: 30min
+      - select.set:
+          id: fc_test_hour
+          option: "Hora real"
   - id: fc_dawn
     mode: restart
     parameters:
@@ -489,11 +538,13 @@ interval:
           }
           if (!id(fc_auto).state || !saved[0] || !saved[1]) return;
           auto clock = id(fc_clock).now();
-          if (!clock.is_valid()) return;
+          const int test = int(id(fc_test_hour).active_index().value_or(0));
+          if (!test && !clock.is_valid()) return;
+          const int minutes = test ? (test - 1) * 60 : clock.hour * 60 + clock.minute;
           for (int i = 0; i < 2; ++i) {
             if (!changed[i] || old[i] < 0) continue;
             const bool up = m.line[i].state == 1;
-            auto action = esphome::fastcon::schedule(clock.hour * 60 + clock.minute, int(id(fc_night).state)*60,
+            auto action = esphome::fastcon::schedule(minutes, int(id(fc_night).state)*60,
                 int(id(fc_morning).state)*60, int(id(fc_day).state)*60, up,
                 m.line[1].state == 1, id(fc_fallback).state && m.line[1].state == 0);
             auto *own = i == 0 ? id(luz_1_light_state) : id(luz_2_light_state);
