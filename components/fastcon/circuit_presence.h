@@ -13,32 +13,39 @@ inline PowerAction schedule(int minute, int night, int morning, int day, bool up
   return PowerAction::WARM;
 }
 
-// No startup action. Require two separated sightings, a long absence and
-// evidence the scanner is still receiving other devices before declaring OFF.
+// An outage has two independent milestones. Only a sustained outage
+// changes light projections or permits a scene on the next advertisement.
 struct CircuitPresence {
   int state = -1;
-  uint32_t since = 0, last = 0, first = 0;
-  bool pending = false, confirmed = false;
-  void reset(uint32_t now) { *this = {}; since = now; }
+  uint32_t last = 0, return_gap = 0;
+  bool received = false, fresh = false, qualified = false;
+  bool publish = false, scene = false;
+  void reset(uint32_t) { *this = {}; }
   void seen(uint32_t now) {
+    if (!fresh && state == 0) return_gap = now - last;
     last = now;
-    if (state == 1) return;
-    if (!pending || now - first > 60000) {
-      first = now;
-      pending = true;
-    } else if (now - first >= 250) confirmed = true;
+    fresh = received = true;
   }
-  bool tick(uint32_t now, uint32_t timeout, bool background) {
-    if (confirmed) {
-      confirmed = pending = false;
+  void tick(uint32_t now, uint32_t detect, uint32_t hold, bool background) {
+    publish = scene = false;
+    if (fresh) {
+      fresh = false;
+      publish = state != 1;
+      scene = state == 0 && (qualified || return_gap >= hold);
+      qualified = false;
       state = 1;
-      return true;
+      return;
     }
-    if (pending && now - first > 60000) pending = false;
-    if (state == 0 || !background || now - (state < 0 ? since : last) < timeout || pending)
-      return false;
-    state = 0;
-    return true;
+    // Never infer an OFF just because a saved address has not appeared.
+    if (!received || !background) return;
+    const uint32_t gap = now - last;
+    if (state == 1 && gap >= detect) {
+      state = 0;
+      publish = true;
+    }
+    if (state == 0 && !qualified && gap >= hold) {
+      qualified = scene = true;
+    }
   }
 };
 struct CircuitMonitor {

@@ -53,6 +53,9 @@ globals:
     initial_value: '0'
 
 esp32_ble_tracker:
+  scan_parameters:
+    interval: 320ms
+    window: 160ms
   on_ble_advertise:
     - then:
         - lambda: |-
@@ -97,6 +100,34 @@ esp32_ble_tracker:
 
 # Two CSV halves per capture. 64 x 3 digits + 63 commas <= 255.
 text_sensor:
+  - platform: template
+    name: "QA BLE Senyal Luz 1"
+    entity_category: diagnostic
+    update_interval: 2s
+    lambda: |-
+      if (id(fc_source_1).active_index().value_or(0)) return std::string("Manual");
+      if (!id(fc_monitor).state || id(fc_trial_phase)) return std::string("Pausa");
+      if (!id(fc_saved_1)) return std::string("Sense calibratge");
+      auto &line = id(fastcon_controller).power.line[0];
+      if (!line.received) return std::string("Esperant primer senyal");
+      char buf[64];
+      snprintf(buf, sizeof(buf), "%lus - %s", (unsigned long)((millis()-line.last)/1000),
+               line.state == 1 ? "ON" : line.qualified ? "OFF llarg" : "OFF curt");
+      return std::string(buf);
+  - platform: template
+    name: "QA BLE Senyal Luz 2"
+    entity_category: diagnostic
+    update_interval: 2s
+    lambda: |-
+      if (id(fc_source_2).active_index().value_or(0)) return std::string("Manual");
+      if (!id(fc_monitor).state || id(fc_trial_phase)) return std::string("Pausa");
+      if (!id(fc_saved_2)) return std::string("Sense calibratge");
+      auto &line = id(fastcon_controller).power.line[1];
+      if (!line.received) return std::string("Esperant primer senyal");
+      char buf[64];
+      snprintf(buf, sizeof(buf), "%lus - %s", (unsigned long)((millis()-line.last)/1000),
+               line.state == 1 ? "ON" : line.qualified ? "OFF llarg" : "OFF curt");
+      return std::string(buf);
   - platform: template
     name: "QA BLE Calibratge"
     update_interval: 5s
@@ -509,12 +540,22 @@ number:
     optimistic: true
     mode: box
   - platform: template
+    name: "QA Deteccio OFF segons"
+    id: fc_detect
+    min_value: 2
+    max_value: 20
+    step: 1
+    initial_value: 5
+    restore_value: true
+    optimistic: true
+    mode: box
+  - platform: template
     name: "QA Espera OFF segons"
     id: fc_timeout
     min_value: 30
     max_value: 180
     step: 5
-    initial_value: 75
+    initial_value: 30
     restore_value: true
     optimistic: true
     mode: box
@@ -563,7 +604,7 @@ interval:
           const uint64_t saved[] = {id(fc_saved_1), id(fc_saved_2)};
           const int source[] = {int(id(fc_source_1).active_index().value_or(0)),
                                 int(id(fc_source_2).active_index().value_or(0))};
-          int old[] = {m.line[0].state, m.line[1].state};
+          const uint32_t detect = uint32_t(id(fc_detect).state * 1000);
           bool changed[2]{};
           for (int i = 0; i < 2; ++i) {
             if (source[i]) {
@@ -571,13 +612,15 @@ interval:
               continue;
             }
             if (!saved[i]) continue;
-            changed[i] = m.line[i].tick(now, uint32_t(id(fc_timeout).state * 1000), m.background(now));
-            if (!changed[i]) continue;
-            const bool on = m.line[i].state == 1;
-            if (i == 0) id(fc_supply_1).publish_state(on);
-            else id(fc_supply_2).publish_state(on);
-            // Initial presence alone cannot tell whether lamps were logically ON.
-            if (old[i] >= 0 || !on) {
+            auto &line = m.line[i];
+            line.tick(now, detect, uint32_t(id(fc_timeout).state * 1000), m.background(now));
+            const bool on = line.state == 1;
+            if (line.publish) {
+              if (i == 0) id(fc_supply_1).publish_state(on);
+              else id(fc_supply_2).publish_state(on);
+            }
+            changed[i] = line.scene;
+            if (line.scene) {
               auto *out = i == 0 ? id(luz_1_out) : id(luz_2_out);
               id(fastcon_controller).groups.apply(out, on);
             }
@@ -588,7 +631,7 @@ interval:
           if (!test && !clock.is_valid()) return;
           const int minutes = test ? (test - 1) * 60 : clock.hour * 60 + clock.minute;
           for (int i = 0; i < 2; ++i) {
-            if (!changed[i] || old[i] < 0) continue;
+            if (!changed[i]) continue;
             const bool up = m.line[i].state == 1;
             auto action = esphome::fastcon::schedule(minutes, int(id(fc_night).state)*60,
                 int(id(fc_morning).state)*60, int(id(fc_day).state)*60, up,

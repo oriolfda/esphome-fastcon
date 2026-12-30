@@ -18,10 +18,10 @@ Wi-Fi i l'API de Home Assistant. El comandament manual funciona sense activar la
 
 ## Funcionament
 
-- L'ESP fa servir l'hora de HA (Europe/Madrid). Sense hora vàlida, amb límits desordenats
+- L'ESP fa servir l'hora de HA (Europe/Madrid). Sense hora vàlida ni hora de prova, amb límits desordenats
   o si falta calibrar algun circuit, no aplica escenes. Configura matinada < dia < nit.
-- 23–06 h, una pèrdua estimada apaga l'altre circuit si consta alimentat.
-- 06–08 h, un retorn estimat activa R2 al 10% càlid i apaga la resta.
+- 23–06 h, una pèrdua prolongada estimada apaga l'altre circuit si consta alimentat.
+- 06–08 h, un retorn després d’un tall llarg activa R2 al 10% càlid i apaga la resta.
   Si Luz 2 consta sense corrent, QA Alternativa L2 permet usar L2.
   Amb l'alternativa desactivada i Luz 2 absent es manté l'encesa física.
 - La resta d'enceses, incloses les nocturnes, apliquen 2700 K al 50% al circuit recuperat.
@@ -29,12 +29,21 @@ Wi-Fi i l'API de Home Assistant. El comandament manual funciona sense activar la
   Desactiva QA Horaris per suspendre les ordres. Desactiva QA BLE Monitor per suspendre també
   la sincronització i recalibrar. Els sensors poden conservar la darrera lectura en pausa.
 
-## Limitacions
+## Detecció i escenes
 
-El calibratge tria la primera adreça BLE que compleix el patró. Pot correspondre a un altre
-dispositiu o canviar amb el temps. No és telemetria elèctrica ni confirmació d'estat real.
-El monitor exigeix dues recepcions separades per almenys 250 ms i absència durant 75 s
-per defecte amb trànsit BLE de fons. Els talls curts es poden perdre. Els focus poden
-arrencar a plena intensitat fins a la detecció. La primera lectura no dispara escenes.
-No facis servir els sensors com a indicadors de seguretat. Si hi ha falsos positius,
-desactiva els horaris i revisa l'historial dels dos sensors abans de recalibrar.
+- QA Deteccio OFF segons (5 s, ajustable entre 2 i 20) estima l'apagada a partir
+  de l'últim anunci del circuit si hi ha trànsit BLE de fons. Un anunci torna a marcar ON.
+- QA Espera OFF segons (30 s per defecte, es conserva el valor anterior) compta des
+  del mateix últim anunci. Només un tall llarg actualitza els indicadors dels llums,
+  permet apagar l'altre circuit de nit i habilita l'escena en tornar el corrent.
+  Exemple amb 5/30 s: un tall de 10 s pot mostrar OFF i ON sense cap ordre.
+- QA Font alimentacio Luz 1/2 permet forçar ON o OFF. En tornar a Auto BLE es conserva
+  la lectura visible fins al primer anunci, sense escena. Internament el circuit queda
+  indeterminat fins llavors, també en arrencar. QA BLE Senyal Luz 1/2 mostra l'espera
+  o els segons des de l'últim anunci. Si no arriba cap senyal amb corrent, recalibra.
+- QA Hora de prova simula l'hora per als horaris durant 30 minuts.
+
+La presència BLE és una estimació. Un emissor poc freqüent, una adreça canviant o un
+calibratge equivocat poden produir falsos OFF. La finestra de recepció és de 160 ms
+cada 320 ms. Comprova l'historial amb QA Horaris desactivat abans d'automatitzar.
+No facis servir aquests sensors com a indicadors de seguretat.
