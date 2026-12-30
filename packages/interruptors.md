@@ -113,3 +113,15 @@ de sis en repòs / de sis després de transmetre / mitjana en ms fins al primer 
 dels intents amb detecció. El temps comença quan la pila BLE accepta iniciar la
 publicitat. No és una marca de temps de ràdio ni una confirmació de recepció.
 Els resultats duren fins a la prova següent o el reinici.
+
+## Prova GATT
+
+Deixa els dos circuits alimentats i les MAC desades. Atura Monitor, Horaris,
+Experimental i RX. Tanca Magik Home. Selecciona QA GATT Bombeta (Auto agafa la
+primera de les vuit que emeti) i prem QA GATT Inicia. Espera QA GATT Estat.
+Hi ha fins a 180 s per observar un anunci i 30 s per establir la connexió.
+Si apareix GATT OK, pots apagar l'interruptor indicat durant la finestra
+de 90 s per veure si l'enllaç cau. QA GATT Atura demana la desconnexió.
+La prova no escriu característiques ni modifica la il·luminació. Pot ocupar
+temporalment la ràdio. Un intent fallit no descarta compatibilitat GATT.
+La pèrdua d'enllaç no identifica per si sola la causa del tall.

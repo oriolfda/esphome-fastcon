@@ -1,9 +1,26 @@
+#include "../components/fastcon/gatt_trial.h"
 #include "../components/fastcon/response_trial.h"
 #include <initializer_list>
 #include "../components/fastcon/circuit_presence.h"
 #include <cassert>
 using namespace esphome::fastcon;
 int main() {
+  {
+    GattTrial g;
+    g.arm(5,0);
+    g.found(1,1,0); assert(g.stage==GattTrial::LISTEN);
+    g.found(4,123,1); assert(g.address==123 && g.type==1);
+    g.opening(100);
+    assert(!g.tick(500,true,false,false) && g.status.find("I2")!=std::string::npos);
+    assert(!g.tick(600,false,true,false) && !g.active());
+    g.arm(0,0); g.found(0,123,0); g.opening(100);
+    assert(g.tick(30100,false,false,false) && !g.active());
+    g.arm(0,0); g.found(0,123,0); g.opening(100);
+    g.tick(300,true,false,false); assert(g.tick(90300,true,false,false));
+    g.arm(0,0); assert(!g.tick(180000,false,true,false) && !g.active());
+    g.arm(0,0); g.found(0,123,0); g.opening(100);
+    assert(g.tick(150,false,false,true) && !g.active());
+  }
   {
     ResponseTrial r;
     r.arm(0); assert(!r.capture(229,true,{0},100) && !r.active());

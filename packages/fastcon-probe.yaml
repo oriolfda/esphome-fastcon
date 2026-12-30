@@ -64,6 +64,12 @@ globals:
     restore_value: true
     initial_value: 'std::array<uint64_t, 4>{}'
 
+# Inert placeholder. The manual trial always sets a freshly observed target first.
+ble_client:
+  - id: fc_gatt
+    mac_address: "02:00:00:00:00:01"
+    auto_connect: false
+
 esp32_ble_tracker:
   scan_parameters:
     interval: 120ms
@@ -77,8 +83,15 @@ esp32_ble_tracker:
             for (int j=0;j<6;j++) mac=(mac<<8)|x.address()[j];
             {
               using esphome::fastcon::matches;
+              const uint64_t air = mac;
               mac = m.mac.observe(mac, millis(), matches(raw,id(fc_saved_1),id(fc_set_1)) ? 1 :
                   matches(raw,id(fc_saved_2),id(fc_set_2)) ? 2 : 0);
+              auto &link = id(fastcon_controller).link_test;
+              if (link.stage == esphome::fastcon::GattTrial::LISTEN && m.mac.valid) {
+                for (unsigned i=0;i<8;i++)
+                  if(m.mac.sets[i/4][i%4]==mac)
+                    link.found(i,air,uint8_t(x.get_scan_result().ble_addr_type));
+              }
               auto &trial = id(fastcon_controller).trial;
               if (trial.active() && m.mac.valid) {
                 for (unsigned i=0;i<8;i++)
@@ -152,6 +165,11 @@ text:
             if (id(fc_use_mac).state) m.reset(millis());
 
 text_sensor:
+  - platform: template
+    name: "QA GATT Estat"
+    entity_category: diagnostic
+    update_interval: 1s
+    lambda: 'return id(fastcon_controller).link_test.status;'
   - platform: template
     name: "QA Prova RX Estat"
     entity_category: diagnostic
@@ -316,6 +334,13 @@ esphome:
 
 # Index zero uses real time. Other entries freeze only the scene decision.
 select:
+  - platform: template
+    name: "QA GATT Bombeta"
+    id: fc_gatt_target
+    options: ["Auto", "L1", "L2", "L3", "L4", "R1", "R2", "R3", "R4"]
+    initial_option: "Auto"
+    optimistic: true
+    restore_value: false
   - platform: template
     name: "QA Font alimentacio Luz 1"
     id: fc_source_1
@@ -543,12 +568,32 @@ switch:
 
 button:
   - platform: template
+    name: "QA GATT Inicia"
+    on_press:
+      - lambda: |-
+          auto &link = id(fastcon_controller).link_test;
+          if (link.active()) return;
+          link.label.clear();
+          if (!id(fastcon_controller).power.mac.valid) link.finish("Revisa MAC");
+          else if (id(fc_monitor).state || id(fc_auto).state || id(fc_trial_enabled).state ||
+                   id(fc_probe_active) || id(fastcon_controller).trial.active())
+            link.finish("Atura Monitor, Horaris, Experimental i RX");
+          else if (id(fc_gatt).state() != esphome::esp32_ble_tracker::ClientState::IDLE)
+            link.finish("Client ocupat");
+          else link.arm(id(fc_gatt_target).active_index().value_or(0), millis());
+  - platform: template
+    name: "QA GATT Atura"
+    on_press:
+      - lambda: |-
+          if (id(fastcon_controller).link_test.tick(millis(),false,false,true))
+            id(fc_gatt).disconnect();
+  - platform: template
     name: "QA Inicia prova RX"
     on_press:
       - lambda: |-
           if (id(fc_monitor).state || id(fc_auto).state || id(fc_trial_enabled).state || id(fc_trial_phase) || id(fc_probe_active))
             id(fastcon_controller).trial.stop("Desactiva Monitor, Horaris i Experimental");
-          else id(fastcon_controller).arm_trial();
+          else if (!id(fastcon_controller).link_test.active()) id(fastcon_controller).arm_trial();
   - platform: template
     name: "QA Atura prova RX"
     on_press:
@@ -741,6 +786,22 @@ binary_sensor:
     device_class: power
 
 interval:
+  - interval: 100ms
+    then:
+      - lambda: |-
+          auto &link = id(fastcon_controller).link_test;
+          if (!link.active()) return;
+          const bool idle = id(fc_gatt).state()==esphome::esp32_ble_tracker::ClientState::IDLE;
+          const bool stop = id(fc_monitor).state || id(fc_auto).state || id(fc_trial_enabled).state ||
+              id(fc_probe_active) || id(fastcon_controller).trial.active() || !id(fastcon_controller).power.mac.valid;
+          if (link.tick(millis(),id(fc_gatt).connected(),idle,stop))
+            id(fc_gatt).disconnect();
+          if (link.stage != esphome::fastcon::GattTrial::FOUND) return;
+          if (!idle) { link.finish("Client ocupat"); return; }
+          id(fc_gatt).set_address(link.address);
+          id(fc_gatt).set_remote_addr_type(static_cast<esp_ble_addr_type_t>(link.type));
+          link.opening(millis());
+          id(fc_gatt).connect();
   - interval: 1s
     then:
       - lambda: |-

@@ -2,6 +2,7 @@
 
 #include "group_sync.h"
 #include "response_trial.h"
+#include "gatt_trial.h"
 #include "circuit_presence.h"
 #include "esphome/components/light/light_state.h"
 #include <queue>
@@ -32,6 +33,7 @@ namespace esphome
             GroupSync<FastconLight> groups;
             CircuitMonitor power;
             ResponseTrial trial;
+            GattTrial link_test;
             void arm_trial() {
                 if (trial.active()) return;
                 if (!power.mac.valid) trial.stop("Revisa MAC");
