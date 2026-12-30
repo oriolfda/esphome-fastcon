@@ -17,6 +17,10 @@ globals:
     type: bool
     initial_value: 'false'
 
+  - id: fc_probe_next
+    type: int
+    initial_value: '0'
+
 esp32_ble_tracker:
   on_ble_advertise:
     - then:
@@ -35,33 +39,157 @@ esp32_ble_tracker:
             }
             ++id(fc_probe_counts)[i];
 
+# Two CSV halves per capture. 64 x 3 digits + 63 commas <= 255.
+text_sensor:
+  - platform: template
+    name: "QA BLE Estat"
+    id: fc_ble_estat
+    update_interval: never
+  - platform: template
+    name: "QA BLE A1"
+    id: fc_ble_a1
+    update_interval: never
+  - platform: template
+    name: "QA BLE A2"
+    id: fc_ble_a2
+    update_interval: never
+  - platform: template
+    name: "QA BLE B1"
+    id: fc_ble_b1
+    update_interval: never
+  - platform: template
+    name: "QA BLE B2"
+    id: fc_ble_b2
+    update_interval: never
+  - platform: template
+    name: "QA BLE C1"
+    id: fc_ble_c1
+    update_interval: never
+  - platform: template
+    name: "QA BLE C2"
+    id: fc_ble_c2
+    update_interval: never
+  - platform: template
+    name: "QA BLE D1"
+    id: fc_ble_d1
+    update_interval: never
+  - platform: template
+    name: "QA BLE D2"
+    id: fc_ble_d2
+    update_interval: never
+  - platform: template
+    name: "QA BLE E1"
+    id: fc_ble_e1
+    update_interval: never
+  - platform: template
+    name: "QA BLE E2"
+    id: fc_ble_e2
+    update_interval: never
+  - platform: template
+    name: "QA BLE F1"
+    id: fc_ble_f1
+    update_interval: never
+  - platform: template
+    name: "QA BLE F2"
+    id: fc_ble_f2
+    update_interval: never
+
+esphome:
+  on_boot:
+    - priority: -100
+      then:
+        - script.execute: fc_probe_reset
+
+script:
+  - id: fc_probe_reset
+    then:
+      - lambda: |-
+          if (id(fc_probe_active)) return;
+          id(fc_probe_next) = 0;
+          id(fc_probe_used) = 0;
+          id(fc_probe_addresses).fill(0);
+          id(fc_probe_counts).fill(0);
+          id(fc_ble_a1).publish_state("-");
+          id(fc_ble_a2).publish_state("-");
+          id(fc_ble_b1).publish_state("-");
+          id(fc_ble_b2).publish_state("-");
+          id(fc_ble_c1).publish_state("-");
+          id(fc_ble_c2).publish_state("-");
+          id(fc_ble_d1).publish_state("-");
+          id(fc_ble_d2).publish_state("-");
+          id(fc_ble_e1).publish_state("-");
+          id(fc_ble_e2).publish_state("-");
+          id(fc_ble_f1).publish_state("-");
+          id(fc_ble_f2).publish_state("-");
+          id(fc_ble_estat).publish_state("A pendent (ON/ON)");
+
 button:
+  - platform: template
+    name: "QA BLE Reset"
+    on_press:
+      - script.execute: fc_probe_reset
   - platform: template
     name: "QA BLE 30s"
     on_press:
       - if:
           condition:
-            lambda: 'return !id(fc_probe_active);'
+            lambda: 'return !id(fc_probe_active) && id(fc_probe_next) < 6;'
           then:
             - lambda: |-
                 id(fc_probe_counts).fill(0);
                 id(fc_probe_overflow) = false;
                 id(fc_probe_active) = true;
-                ESP_LOGI("fastcon.probe", "START 30s");
+                std::string status = "Capturant ";
+                status += char('A' + id(fc_probe_next));
+                id(fc_ble_estat).publish_state(status);
+                ESP_LOGI("fastcon.probe", "%s", status.c_str());
             - delay: 30s
             - lambda: |-
                 id(fc_probe_active) = false;
-                std::string summary;
-                for (int i = 0; i < id(fc_probe_used); ++i) {
-                  auto count = id(fc_probe_counts)[i];
-                  if (!count) continue;
-                  char item[32];
-                  snprintf(item, sizeof(item), " D%d=%u", i+1, unsigned(count));
-                  summary += item;
-                  if (summary.size() >= 120) {
-                    ESP_LOGI("fastcon.probe", "%s", summary.c_str());
-                    summary.clear();
-                  }
+                const int slot = id(fc_probe_next);
+                const char *pending[] = {"A pendent (ON/ON)", "B pendent (OFF/ON)",
+                  "C pendent (ON/ON)", "D pendent (ON/OFF)", "E pendent (ON/ON)",
+                  "F pendent (OFF/OFF)", "Finalitzat A-F"};
+                if (id(fc_probe_overflow)) {
+                  id(fc_ble_estat).publish_state("Mes de 128 adreces. Cal Reset");
+                  id(fc_probe_next) = 6;
+                  return;
                 }
-                if (!summary.empty()) ESP_LOGI("fastcon.probe", "%s", summary.c_str());
-                ESP_LOGI("fastcon.probe", "END overflow=%d", int(id(fc_probe_overflow)));
+                std::string halves[2];
+                for (int i = 0; i < id(fc_probe_used); ++i) {
+                  auto &part = halves[i / 64];
+                  if (i % 64) part += ',';
+                  const auto n = id(fc_probe_counts)[i];
+                  part += n > 999 ? "+++" : std::to_string(n);
+                }
+                for (auto &part : halves)
+                  if (part.empty()) part = "-";
+                switch (slot) {
+                  case 0:
+                    id(fc_ble_a1).publish_state(halves[0]);
+                    id(fc_ble_a2).publish_state(halves[1]);
+                    break;
+                  case 1:
+                    id(fc_ble_b1).publish_state(halves[0]);
+                    id(fc_ble_b2).publish_state(halves[1]);
+                    break;
+                  case 2:
+                    id(fc_ble_c1).publish_state(halves[0]);
+                    id(fc_ble_c2).publish_state(halves[1]);
+                    break;
+                  case 3:
+                    id(fc_ble_d1).publish_state(halves[0]);
+                    id(fc_ble_d2).publish_state(halves[1]);
+                    break;
+                  case 4:
+                    id(fc_ble_e1).publish_state(halves[0]);
+                    id(fc_ble_e2).publish_state(halves[1]);
+                    break;
+                  case 5:
+                    id(fc_ble_f1).publish_state(halves[0]);
+                    id(fc_ble_f2).publish_state(halves[1]);
+                    break;
+                }
+                ESP_LOGI("fastcon.probe", "%c %s / %s", 'A'+slot, halves[0].c_str(), halves[1].c_str());
+                id(fc_probe_next)++;
+                id(fc_ble_estat).publish_state(pending[id(fc_probe_next)]);
