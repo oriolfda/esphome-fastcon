@@ -85,3 +85,12 @@ La presència BLE és una estimació. Un emissor poc freqüent, una adreça canv
 calibratge equivocat poden produir falsos OFF. La finestra de recepció és de 80 ms
 cada 120 ms. Comprova l'historial amb QA Horaris desactivat abans d'automatitzar.
 No facis servir aquests sensors com a indicadors de seguretat.
+
+## QA BLE Recepcio
+
+Amb el monitor aturat, RX compta anuncis rebuts i mostra l'antiguitat del darrer
+en segons si RX és positiu. C1 i C2 compten coincidències amb les adreces calibrades.
+MAC indica adreces exactes, INV adreces amb els bytes invertits i DADES seqüències
+de sis bytes dins de l'anunci o la resposta d'escaneig en qualsevol ordre dels dos.
+INV i DADES només serveixen per diagnosticar. No generen ordres ni alimenten el monitor.
+Els comptadors es reinicien en editar les MAC o reiniciar l'ESP.

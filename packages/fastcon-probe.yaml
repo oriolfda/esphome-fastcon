@@ -75,10 +75,16 @@ esp32_ble_tracker:
             const auto raw = x.address_uint64();
             uint64_t mac = 0;
             for (int j=0;j<6;j++) mac=(mac<<8)|x.address()[j];
-            if (m.mac.valid) {
+            {
               using esphome::fastcon::matches;
               m.mac.observe(mac, millis(), matches(raw,id(fc_saved_1),id(fc_set_1)) ? 1 :
                   matches(raw,id(fc_saved_2),id(fc_set_2)) ? 2 : 0);
+              const auto &scan = x.get_scan_result();
+              const size_t adv = scan.adv_data_len, rsp = scan.scan_rsp_len;
+              if (adv + rsp <= sizeof(scan.ble_adv)) {
+                m.mac.inspect(scan.ble_adv, adv);
+                m.mac.inspect(scan.ble_adv + adv, rsp);
+              }
             }
             if (id(fc_monitor).state && !id(fc_trial_phase)) {
               if (id(fc_use_mac).state) {
@@ -140,6 +146,11 @@ text:
             if (id(fc_use_mac).state) m.reset(millis());
 
 text_sensor:
+  - platform: template
+    name: "QA BLE Recepcio"
+    entity_category: diagnostic
+    update_interval: 5s
+    lambda: 'return id(fastcon_controller).power.mac.summary(millis());'
   - platform: template
     name: "QA MAC Luz 1"
     entity_category: diagnostic

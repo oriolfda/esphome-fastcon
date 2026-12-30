@@ -122,6 +122,41 @@ struct MacProbe {
   };
   Beacons sets[2]{};
   Sample stats[8]{};
+  uint32_t packets=0, latest=0, calibrated[2]{};
+  uint8_t exact=0, reversed=0, embedded=0;
+  static uint64_t reverse6(uint64_t a) {
+    uint64_t out=0;
+    for(int i=0;i<6;i++) {out=(out<<8)|(a&255); a>>=8;}
+    return out;
+  }
+  void inspect(const uint8_t *bytes, size_t len) {
+    if (!valid || !bytes || len<6) return;
+    uint64_t forward=0, backward=0;
+    for(size_t j=0;j<len;j++){
+      forward=((forward<<8)|bytes[j])&0xffffffffffffULL;
+      backward=(backward>>8)|(uint64_t(bytes[j])<<40);
+      if(j<5) continue;
+      for(unsigned i=0;i<8;i++){
+        const auto v=sets[i/4][i%4];
+        if(v==forward || v==backward) embedded|=1u<<i;
+      }
+    }
+  }
+  static std::string labels(uint8_t bits){
+    std::string s;
+    for(unsigned i=0;i<8;i++) if(bits&(1u<<i)){
+      s+=i<4?'L':'R'; s+=char('1'+i%4);
+    }
+    return bits?s:"-";
+  }
+  std::string summary(uint32_t now) const {
+    char buf[128];
+    std::snprintf(buf,sizeof(buf),"RX %lu (%lus) | C1 %lu C2 %lu | ",
+        (unsigned long)packets,(unsigned long)(packets?(now-latest)/1000:0),
+        (unsigned long)calibrated[0],(unsigned long)calibrated[1]);
+    if(!valid) return std::string(buf)+"Calen 8 MAC";
+    return std::string(buf)+"MAC "+labels(exact)+" | INV "+labels(reversed)+" | DADES "+labels(embedded);
+  }
   bool valid=false;
   bool configure(const std::string &s) {
     *this = {};
@@ -143,12 +178,17 @@ struct MacProbe {
     return valid=true;
   }
   void observe(uint64_t a, uint32_t now, int match) {
+    ++packets; latest=now;
+    if(match==1 || match==2) ++calibrated[match-1];
     if (!valid) return;
-    for(unsigned i=0;i<8;i++) if(sets[i/4][i%4]==a) {
+    const auto rev=reverse6(a);
+    for(unsigned i=0;i<8;i++) {
+      if(sets[i/4][i%4]==rev && rev!=a) reversed|=1u<<i;
+      if(sets[i/4][i%4]!=a) continue;
+      exact|=1u<<i;
       auto &s=stats[i];
       if(s.count && now-s.last>s.peak) s.peak=now-s.last;
       s.last=now; s.count++; s.match=match;
-      return;
     }
   }
   std::string report(unsigned side, uint32_t now) const {

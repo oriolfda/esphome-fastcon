@@ -64,6 +64,21 @@ int main() {
     std::string list;
     for(int i=1;i<=8;i++) list+=(i==1?"":std::string(","))+std::string("AA000000000")+char('0'+i);
     assert(mac.configure(list));
+    {
+      CircuitMonitor probe;
+      auto &d=probe.mac;
+      d.observe(123,1,1);
+      assert(d.packets==1 && !d.valid);
+      assert(d.configure(list));
+      d.observe(0x0100000000aaULL,2000,1);
+      d.observe(0xaa0000000008ULL,3000,2);
+      uint8_t data[]={42,0xaa,0,0,0,0,2,7,0,0,0,0,0xaa};
+      d.inspect(data,5); assert(!d.embedded);
+      d.inspect(data,sizeof(data));
+      probe.reset(3500);
+      assert(d.summary(4000)=="RX 2 (1s) | C1 1 C2 1 | MAC R4 | INV L1 | DADES L2R3");
+      assert(!d.stats[0].count && d.stats[7].count==1);
+    }
     mac.observe(0xaa0000000001ULL,100,1);
     mac.observe(0xaa0000000001ULL,2200,1);
     mac.observe(0xaa0000000008ULL,3200,2);
