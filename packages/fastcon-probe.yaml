@@ -847,6 +847,7 @@ interval:
               w={};
               continue;
             }
+            w.check_mesh(now,busy);
             if(!w.owned){
               if(!busy && free_client && w.ready(now)){
                 client->set_address(w.address);
@@ -865,7 +866,7 @@ interval:
               } else if(!w.up && now-w.since>30000) client->disconnect();
               continue;
             }
-            if(!w.up){ w.up=true; w.returned=false; w.since=now; }
+            if(!w.up){ w.up=true; w.inferred=w.verifying=w.returned=false; w.since=now; }
             if(now-w.checked<1000) continue;
             w.checked=now;
             esp_ble_conn_update_params_t params{};
@@ -922,7 +923,7 @@ interval:
             auto &line = m.line[i];
             if (id(fc_dual).state) {
               auto &watch=id(fastcon_controller).watches[i];
-              line.link_tick(watch.powered(), now, uint32_t(id(fc_timeout).state * 1000));
+              line.link_tick(watch.powered(), now, uint32_t(id(fc_timeout).state * 1000), watch.inferred);
             } else line.tick(now, detect, uint32_t(id(fc_timeout).state * 1000), m.background(now, line.last), uint32_t(id(fc_slow).state * 1000));
             const bool on = line.state == 1;
             if (line.publish) {
