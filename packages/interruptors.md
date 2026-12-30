@@ -12,7 +12,11 @@ Wi-Fi i l'API de Home Assistant. El comandament manual funciona sense activar la
 3. Espera els 45 s complets després del missatge d'encesa. La prova conserva
    fins a quatre adreces vistes als dos trams inicials, absents durant el tall i
    rebudes almenys dues vegades en tornar. Exclou les de l'altre circuit.
-   Si hi ha més de quatre candidates, es manté el calibratge anterior.
+   Si hi ha més de quatre candidates, es comprova en la mateixa captura quines
+   emeten en almenys quatre dels sis intervals inicials de 10 s, inclòs l'últim,
+   i en dos intervals diferents en tornar, un dins dels primers 20 s.
+   Si en queden zero o més de quatre, es conserva el calibratge anterior.
+   QA BLE Prova mostra els recomptes. Encén el circuit de seguida quan ho demani.
    Les adreces són indicis, no identitats verificades. Per aprofitar la detecció
    conjunta cal repetir el calibratge anterior d'una sola adreça. Repeteix amb QA BLE Luz 2. Evita ordres de llum durant el calibratge.
    Un intent fallit conserva la selecció anterior. Desactivar Experimental cancel·la l'intent.

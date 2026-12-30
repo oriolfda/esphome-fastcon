@@ -24,13 +24,24 @@ inline bool matches(uint64_t a, uint64_t primary, const Beacons &extra) {
     for (auto item : extra) if (item == a) return true;
   return false;
 }
+// Distinct ten-second windows avoid counting a single advertising burst as coverage.
+inline void sample(uint16_t &mask, int phase, uint32_t elapsed) {
+  if ((phase == 1 || phase == 2) && elapsed < 60000) mask |= 1u << (elapsed / 10000);
+  if (phase == 5 && elapsed < 45000) mask |= 1u << (6 + elapsed / 10000);
+}
+inline bool sustained(uint16_t mask) {
+  return __builtin_popcount(mask & 63u) >= 4 && (mask & 32u) &&
+         (mask & (3u << 6)) && __builtin_popcount(mask >> 6) >= 2;
+}
 inline unsigned candidates(const uint64_t *addr, const uint8_t *flags, int size,
-                           uint64_t other, const Beacons &excluded, Beacons &out) {
+                           uint64_t other, const Beacons &excluded, Beacons &out, const uint16_t *windows = nullptr) {
+  out.fill(0);
   unsigned n = 0;
   for (int i=0; i<size; ++i) {
     if (!addr[i] || flags[i]!=27 || matches(addr[i],other,excluded)) continue;
-    if (n == out.size()) return n+1;
-    out[n++]=addr[i];
+    if (windows && !sustained(windows[i])) continue;
+    if (n < out.size()) out[n]=addr[i];
+    ++n;
   }
   return n;
 }

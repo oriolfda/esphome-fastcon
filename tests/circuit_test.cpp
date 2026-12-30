@@ -39,6 +39,26 @@ int main() {
     left.tick(70000,5000,30000,true);
     assert(left.publish && !left.scene && left.state==1);
   }
+  {
+    uint64_t a[]={1,2,3,4,5,6,7};
+    uint8_t f[]={27,27,27,27,27,27,27};
+    uint16_t w[7]{};
+    Beacons b{};
+    for(auto &mask:w){
+      for(unsigned t=0;t<60000;t+=10000) sample(mask,t<30000?1:2,t);
+      sample(mask,5,1000); sample(mask,5,1001);
+      assert(!sustained(mask));
+    }
+    assert(candidates(a,f,7,0,{},b)==7);
+    assert(candidates(a,f,7,0,{},b,w)==0);
+    sample(w[5],5,30000);
+    assert(candidates(a,f,7,0,{},b)==7);
+    assert(candidates(a,f,7,0,{},b,w)==1);
+    assert(b[0]==6 && !b[1] && !b[2] && !b[3]);
+    for(auto &mask:w) sample(mask,5,20000);
+    assert(candidates(a,f,7,0,{},b,w)==7);
+    assert(candidates(a,f,7,1,{1,2,3,4},b,w)==3);
+  }
   CircuitMonitor m;
   m.reset(0);
   auto &l=m.line[0];

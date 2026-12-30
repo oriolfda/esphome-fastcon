@@ -24,6 +24,12 @@ globals:
   - id: fc_trial_phase
     type: int
     initial_value: '0'
+  - id: fc_trial_start
+    type: uint32_t
+    initial_value: '0'
+  - id: fc_windows
+    type: 'std::array<uint16_t, 128>'
+    initial_value: 'std::array<uint16_t, 128>{}'
   - id: fc_trial_seen
     type: 'std::array<uint8_t, 128>'
     initial_value: 'std::array<uint8_t, 128>{}'
@@ -78,6 +84,7 @@ esp32_ble_tracker:
               id(fc_trial_addr)[i] = addr;
               ++id(fc_trial_size);
             }
+            esphome::fastcon::sample(id(fc_windows)[i], phase, millis() - id(fc_trial_start));
             auto &seen = id(fc_trial_seen)[i];
             if (phase <= 2) seen |= (1u << (phase - 1));
             if (phase == 4) {
@@ -374,6 +381,8 @@ script:
     then:
       - lambda: |-
           id(fc_auto).turn_off();
+          id(fc_windows).fill(0);
+          id(fc_trial_start) = millis();
           id(fc_trial_seen).fill(0);
           id(fc_trial_size) = 0;
           id(fc_trial_background) = false;
@@ -390,22 +399,31 @@ script:
       - lambda: 'id(fc_trial_phase) = 4;'
       - delay: 60s
       - lambda: |-
+          id(fc_trial_start) = millis();
           id(fc_trial_phase) = 5;
           id(fc_trial_status).publish_state("Encén ara Luz " + std::to_string(side) + " i espera fins a 45 s");
       - delay: 45s
       - lambda: |-
           esphome::fastcon::Beacons found{};
-          const unsigned n = esphome::fastcon::candidates(id(fc_trial_addr).data(),
+          auto count_matches = [&](const uint16_t *windows) {
+            return esphome::fastcon::candidates(id(fc_trial_addr).data(),
               id(fc_trial_seen).data(), id(fc_trial_size),
               side == 1 ? id(fc_saved_2) : id(fc_saved_1),
-              side == 1 ? id(fc_set_2) : id(fc_set_1), found);
+              side == 1 ? id(fc_set_2) : id(fc_set_1), found, windows);
+          };
+          const unsigned total = count_matches(nullptr);
+          const unsigned n = total > 4 ? count_matches(id(fc_windows).data()) : total;
           std::string info = "Luz " + std::to_string(side);
+          info += " - candidats: " + std::to_string(total);
+          if (total > 4) info += ", regulars: " + std::to_string(n);
           if (n && n <= 4 && id(fc_trial_background) && !id(fc_trial_full)) {
             if (side == 1) { id(fc_saved_1) = found[0]; id(fc_set_1) = found; }
             else { id(fc_saved_2) = found[0]; id(fc_set_2) = found; }
             info += " - calibrat: " + std::to_string(n) + " adreces";
           } else {
-            info += n > 4 ? " - massa candidats, sense canvis" : " - fallat, sense canvis";
+            if (id(fc_trial_full)) info += " - memoria plena, sense canvis";
+            else if (!id(fc_trial_background)) info += " - sense trafic de fons, sense canvis";
+            else info += n > 4 ? " - massa candidats, sense canvis" : " - fallat, sense canvis";
           }
           id(fc_trial_status).publish_state(info);
           id(fc_trial_phase) = 0;
