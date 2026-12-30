@@ -1,6 +1,8 @@
 #pragma once
 #include <cstdint>
 #include <array>
+#include <string>
+#include <cstdio>
 
 namespace esphome::fastcon {
 enum class PowerAction { NONE, OTHER_OFF, WARM, RIGHT, LEFT };
@@ -113,7 +115,61 @@ struct CircuitPresence {
     }
   }
 };
+struct MacProbe {
+  struct Sample {
+    uint32_t count=0,last=0,peak=0;
+    int match=0;
+  };
+  Beacons sets[2]{};
+  Sample stats[8]{};
+  bool valid=false;
+  bool configure(const std::string &s) {
+    *this = {};
+    if (s.size()!=103) return false;
+    for (unsigned i=0;i<8;i++) {
+      if (i && s[13*i-1]!=',') return false;
+      uint64_t v=0;
+      for(unsigned j=0;j<12;j++){
+        char c=s[13*i+j];
+        if(c>='A' && c<='F') c+='a'-'A';
+        if(c>='0' && c<='9') v=v*16+c-'0';
+        else if(c>='a' && c<='f') v=v*16+c-'a'+10;
+        else return false;
+      }
+      if (!v || v==0xffffffffffffULL) return false;
+      for(unsigned k=0;k<i;k++) if(sets[k/4][k%4]==v) return false;
+      sets[i/4][i%4]=v;
+    }
+    return valid=true;
+  }
+  void observe(uint64_t a, uint32_t now, int match) {
+    if (!valid) return;
+    for(unsigned i=0;i<8;i++) if(sets[i/4][i%4]==a) {
+      auto &s=stats[i];
+      if(s.count && now-s.last>s.peak) s.peak=now-s.last;
+      s.last=now; s.count++; s.match=match;
+      return;
+    }
+  }
+  std::string report(unsigned side, uint32_t now) const {
+    if (!valid) return "Calen 8 MAC valides";
+    std::string out;
+    for(unsigned i=0;i<4;i++) {
+      const auto &s=stats[4*side+i];
+      if(i) out+=" | ";
+      out+=side?'R':'L'; out+=char('1'+i);
+      if(!s.count){out+=" -";continue;}
+      char buf[56];
+      std::snprintf(buf,sizeof(buf)," %lu/%lus/%lums%s",(unsigned long)s.count,
+        (unsigned long)((now-s.last)/1000),(unsigned long)s.peak,
+        s.match==1?" C1":s.match==2?" C2":"");
+      out+=buf;
+    }
+    return out;
+  }
+};
 struct CircuitMonitor {
+  MacProbe mac;
   CircuitPresence line[2];
   uint32_t last_other = 0;
   bool traffic = false;

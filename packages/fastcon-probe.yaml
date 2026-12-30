@@ -71,8 +71,20 @@ esp32_ble_tracker:
   on_ble_advertise:
     - then:
         - lambda: |-
-            if (id(fc_monitor).state && !id(fc_trial_phase))
-              id(fastcon_controller).power.receive(x.address_uint64(), id(fc_saved_1), id(fc_saved_2), millis(), id(fc_set_1), id(fc_set_2));
+            auto &m = id(fastcon_controller).power;
+            const auto raw = x.address_uint64();
+            uint64_t mac = 0;
+            for (int j=0;j<6;j++) mac=(mac<<8)|x.address()[j];
+            if (m.mac.valid) {
+              using esphome::fastcon::matches;
+              m.mac.observe(mac, millis(), matches(raw,id(fc_saved_1),id(fc_set_1)) ? 1 :
+                  matches(raw,id(fc_saved_2),id(fc_set_2)) ? 2 : 0);
+            }
+            if (id(fc_monitor).state && !id(fc_trial_phase)) {
+              if (id(fc_use_mac).state) {
+                if (m.mac.valid) m.receive(mac,m.mac.sets[0][0],m.mac.sets[1][0],millis(),m.mac.sets[0],m.mac.sets[1]);
+              } else m.receive(raw,id(fc_saved_1),id(fc_saved_2),millis(),id(fc_set_1),id(fc_set_2));
+            }
             const int phase = id(fc_trial_phase);
             if (phase == 0 || phase == 3) return;
             const auto addr = x.address_uint64();
@@ -112,7 +124,32 @@ esp32_ble_tracker:
             ++id(fc_probe_counts)[i];
 
 # Two CSV halves per capture. 64 x 3 digits + 63 commas <= 255.
+text:
+  - platform: template
+    name: "QA MAC L1-R4"
+    mode: text
+    entity_category: config
+    max_length: 103
+    optimistic: true
+    restore_value: true
+    on_value:
+      then:
+        - lambda: |-
+            auto &m = id(fastcon_controller).power;
+            m.mac.configure(x);
+            if (id(fc_use_mac).state) m.reset(millis());
+
 text_sensor:
+  - platform: template
+    name: "QA MAC Luz 1"
+    entity_category: diagnostic
+    update_interval: 5s
+    lambda: 'return id(fastcon_controller).power.mac.report(0, millis());'
+  - platform: template
+    name: "QA MAC Luz 2"
+    entity_category: diagnostic
+    update_interval: 5s
+    lambda: 'return id(fastcon_controller).power.mac.report(1, millis());'
   - platform: template
     name: "QA BLE Senyal Luz 1"
     entity_category: diagnostic
@@ -120,7 +157,7 @@ text_sensor:
     lambda: |-
       if (id(fc_source_1).active_index().value_or(0)) return std::string("Manual");
       if (!id(fc_monitor).state || id(fc_trial_phase)) return std::string("Pausa");
-      if (!id(fc_saved_1)) return std::string("Sense calibratge");
+      if (id(fc_use_mac).state ? !id(fastcon_controller).power.mac.valid : !id(fc_saved_1)) return std::string("Sense dades");
       auto &line = id(fastcon_controller).power.line[0];
       if (!line.received) return std::string("Esperant primer senyal");
       char buf[64];
@@ -146,7 +183,7 @@ text_sensor:
     lambda: |-
       if (id(fc_source_2).active_index().value_or(0)) return std::string("Manual");
       if (!id(fc_monitor).state || id(fc_trial_phase)) return std::string("Pausa");
-      if (!id(fc_saved_2)) return std::string("Sense calibratge");
+      if (id(fc_use_mac).state ? !id(fastcon_controller).power.mac.valid : !id(fc_saved_2)) return std::string("Sense dades");
       auto &line = id(fastcon_controller).power.line[1];
       if (!line.received) return std::string("Esperant primer senyal");
       char buf[64];
@@ -169,6 +206,11 @@ text_sensor:
     name: "QA BLE Calibratge"
     update_interval: 5s
     lambda: |-
+      if (id(fc_use_mac).state) {
+        if (!id(fastcon_controller).power.mac.valid) return std::string("MAC no valides");
+        if (!id(fc_monitor).state) return std::string("MAC - monitor aturat");
+        return std::string(id(fc_auto).state ? "MAC - horaris seleccionats" : "MAC - monitor actiu");
+      }
       if (!id(fc_saved_1) && !id(fc_saved_2)) return std::string("Pendents Luz 1 i Luz 2");
       if (!id(fc_saved_1)) return std::string("Pendent Luz 1");
       if (!id(fc_saved_2)) return std::string("Pendent Luz 2");
@@ -430,6 +472,15 @@ script:
 
 switch:
   - platform: template
+    name: "QA Usar MAC"
+    id: fc_use_mac
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    on_turn_on:
+      - lambda: 'id(fastcon_controller).power.reset(millis());'
+    on_turn_off:
+      - lambda: 'id(fastcon_controller).power.reset(millis());'
+  - platform: template
     name: "QA BLE Monitor"
     id: fc_monitor
     optimistic: true
@@ -657,7 +708,8 @@ interval:
             m.reset(now);
             return;
           }
-          const uint64_t saved[] = {id(fc_saved_1), id(fc_saved_2)};
+          const bool exact = id(fc_use_mac).state;
+          const bool saved[] = {exact ? m.mac.valid : bool(id(fc_saved_1)), exact ? m.mac.valid : bool(id(fc_saved_2))};
           const int source[] = {int(id(fc_source_1).active_index().value_or(0)),
                                 int(id(fc_source_2).active_index().value_or(0))};
           const uint32_t detect = uint32_t(id(fc_detect).state * 1000);

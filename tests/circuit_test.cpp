@@ -59,6 +59,20 @@ int main() {
     assert(candidates(a,f,7,0,{},b,w)==7);
     assert(candidates(a,f,7,1,{1,2,3,4},b,w)==3);
   }
+  {
+    MacProbe mac;
+    std::string list;
+    for(int i=1;i<=8;i++) list+=(i==1?"":std::string(","))+std::string("AA000000000")+char('0'+i);
+    assert(mac.configure(list));
+    mac.observe(0xaa0000000001ULL,100,1);
+    mac.observe(0xaa0000000001ULL,2200,1);
+    mac.observe(0xaa0000000008ULL,3200,2);
+    assert(mac.report(0,3200).find("L1 2/1s/2100ms C1")==0);
+    assert(mac.report(1,3200).find("R4 1/0s/0ms C2")!=std::string::npos);
+    assert(!mac.configure(list.substr(0,91)+list.substr(0,12)));
+    assert(!mac.configure("x"+list.substr(1)));
+    assert(!mac.configure("") && !mac.valid);
+  }
   CircuitMonitor m;
   m.reset(0);
   auto &l=m.line[0];

@@ -3,6 +3,24 @@
 Aquest paquet opcional per al menjador necessita fastcon_controller, l2, r2, luz_1 i luz_2,
 Wi-Fi i l'API de Home Assistant. El comandament manual funciona sense activar la prova.
 
+## Adreces de Magik Home
+
+Amb QA Horaris i QA BLE Monitor desactivats, enganxa a QA MAC L1-R4 vuit MAC
+de dotze dígits hexadecimals cadascuna, sense dos punts, separades per comes
+sense espais, en ordre L1,L2,L3,L4,R1,R2,R3,R4. El text es desa a l'ESP i és
+visible des de HA. No el publiquis al repositori.
+
+QA MAC Luz 1 i QA MAC Luz 2 compten anuncis independentment del monitor.
+Cada línia mostra recompte / segons des del darrer anunci / interval màxim
+entre anuncis en ms. Un guió indica cap recepció. C1 o C2 indica coincidència
+amb el calibratge anterior. Les estadístiques es reinicien en arrencar o
+editar el text. Un únic anunci encara no proporciona cap interval.
+
+Si apareixen adreces dels dos circuits, activa QA Usar MAC i QA BLE Monitor.
+Comprova els sensors amb els horaris desactivats. En mode MAC es fan servir
+només les adreces introduïdes. Desactiva QA Usar MAC per recuperar el calibratge.
+Cap dels modes confirma alimentació elèctrica o compatibilitat GATT.
+
 ## Calibratge
 
 1. Activa els dos interruptors de paret. Deixa QA BLE Monitor i QA Horaris desactivats.
