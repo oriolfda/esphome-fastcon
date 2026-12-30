@@ -79,6 +79,11 @@ esp32_ble_tracker:
               using esphome::fastcon::matches;
               mac = m.mac.observe(mac, millis(), matches(raw,id(fc_saved_1),id(fc_set_1)) ? 1 :
                   matches(raw,id(fc_saved_2),id(fc_set_2)) ? 2 : 0);
+              auto &trial = id(fastcon_controller).trial;
+              if (trial.active() && m.mac.valid) {
+                for (unsigned i=0;i<8;i++)
+                  if (m.mac.sets[i/4][i%4]==mac) trial.record(i,millis());
+              }
               const auto &scan = x.get_scan_result();
               const size_t adv = scan.adv_data_len, rsp = scan.scan_rsp_len;
               if (adv + rsp <= sizeof(scan.ble_adv)) {
@@ -142,10 +147,26 @@ text:
       then:
         - lambda: |-
             auto &m = id(fastcon_controller).power;
+            if (id(fastcon_controller).trial.active()) id(fastcon_controller).trial.stop("Canvi MAC");
             m.mac.configure(x);
             if (id(fc_use_mac).state) m.reset(millis());
 
 text_sensor:
+  - platform: template
+    name: "QA Prova RX Estat"
+    entity_category: diagnostic
+    update_interval: 1s
+    lambda: 'return id(fastcon_controller).trial.status();'
+  - platform: template
+    name: "QA Prova RX Luz 1"
+    entity_category: diagnostic
+    update_interval: 1s
+    lambda: 'return id(fastcon_controller).trial.report(0);'
+  - platform: template
+    name: "QA Prova RX Luz 2"
+    entity_category: diagnostic
+    update_interval: 1s
+    lambda: 'return id(fastcon_controller).trial.report(1);'
   - platform: template
     name: "QA BLE Recepcio"
     entity_category: diagnostic
@@ -522,6 +543,18 @@ switch:
 
 button:
   - platform: template
+    name: "QA Inicia prova RX"
+    on_press:
+      - lambda: |-
+          auto &c=id(fastcon_controller);
+          if (id(fc_monitor).state || id(fc_auto).state || id(fc_trial_enabled).state || id(fc_trial_phase) || id(fc_probe_active))
+            c.trial.stop("Desactiva Monitor, Horaris i Experimental");
+          else c.arm_trial();
+  - platform: template
+    name: "QA Atura prova RX"
+    on_press:
+      - lambda: 'if (id(fastcon_controller).trial.active()) id(fastcon_controller).trial.stop("Manual");'
+  - platform: template
     name: "QA BLE Luz 1"
     on_press:
       - if:
@@ -714,6 +747,9 @@ interval:
       - lambda: |-
           using namespace esphome::fastcon;
           auto &m = id(fastcon_controller).power;
+          if (id(fastcon_controller).trial.active() &&
+              (id(fc_monitor).state || id(fc_auto).state || id(fc_trial_enabled).state || id(fc_probe_active)))
+            id(fastcon_controller).trial.stop("Canvi de mode");
           const uint32_t now = millis();
           if (!id(fc_monitor).state || id(fc_trial_phase)) {
             m.reset(now);

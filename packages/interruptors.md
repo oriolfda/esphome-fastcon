@@ -96,3 +96,20 @@ MAC i INV compten als sensors individuals i, amb QA Usar MAC activat, al monitor
 Conserva l'ordre original de Magik Home. Cada paquet es compta una sola vegada,
 amb preferència per la coincidència exacta. DADES només serveix per diagnosticar.
 Els comptadors es reinicien en editar les MAC o reiniciar l'ESP.
+
+## Prova RX amb reenviaments reals
+
+Mantén tots dos circuits alimentats i les vuit MAC configurades. Desactiva Monitor,
+Horaris i Experimental. QA Usar MAC és indiferent. Prem QA Inicia prova RX i, en
+menys de 60 s, canvia la brillantor de QA Llum (grup 229) a un valor positiu.
+Aquesta ordre encén tot el grup. La prova en repeteix el contingut amb una nova
+seqüència sis vegades. Pot canviar llums que estiguin en un altre estat.
+No facis servir els interruptors, altres apps o automatitzacions durant la prova.
+QA Atura prova RX cancel·la futurs enviaments. Una altra ordre local la cancel·la.
+
+Després de 10 s de pausa registra 30 s sense ordres i envia cada 10 s.
+QA Prova RX Luz 1 i Luz 2 mostren per bombeta finestres de 5 s amb almenys un anunci
+de sis en repòs / de sis després de transmetre / mitjana en ms fins al primer anunci
+dels intents amb detecció. El temps comença quan la pila BLE accepta iniciar la
+publicitat. No és una marca de temps de ràdio ni una confirmació de recepció.
+Els resultats duren fins a la prova següent o el reinici.

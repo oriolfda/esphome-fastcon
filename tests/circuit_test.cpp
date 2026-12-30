@@ -1,8 +1,28 @@
+#include "../components/fastcon/response_trial.h"
 #include <initializer_list>
 #include "../components/fastcon/circuit_presence.h"
 #include <cassert>
 using namespace esphome::fastcon;
 int main() {
+  {
+    ResponseTrial r;
+    r.arm(0); assert(!r.capture(229,true,{0},100) && !r.active());
+    r.arm(0); assert(!r.capture(227,true,{64},100));
+    r.arm(0); assert(!r.capture(229,false,{64},100));
+    r.arm(0); assert(r.capture(229,true,{64},100)); r.started(101);
+    assert(!r.capture(229,true,{63},102) && !r.due(50000));
+    r.arm(0); assert(!r.due(60000) && !r.active());
+    uint32_t base=0xffffff00u;
+    r.arm(base); assert(r.capture(229,true,{192,0,0,0,255,0},base)); r.started(base);
+    r.record(0,base+9999); r.record(0,base+10000); r.record(0,base+14999);
+    for(unsigned i=0;i<6;i++) {
+      uint32_t now=base+40000+i*10000;
+      assert(!r.due(now-1) && r.due(now)); r.started(now);
+      r.record(0,now+100+i*2); r.record(0,now+200); r.record(1,now+5000);
+    }
+    assert(!r.due(base+95000) && !r.active());
+    assert(r.report(0)=="L1 1/6/105 | L2 0/0/- | L3 0/0/- | L4 0/0/-");
+  }
   using A = PowerAction;
   for (int i=0; i<1440; ++i) {
     auto rule=[i](bool up, bool right=true, bool fallback=true){

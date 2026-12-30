@@ -1,6 +1,7 @@
 #pragma once
 
 #include "group_sync.h"
+#include "response_trial.h"
 #include "circuit_presence.h"
 #include "esphome/components/light/light_state.h"
 #include <queue>
@@ -30,7 +31,14 @@ namespace esphome
 
             GroupSync<FastconLight> groups;
             CircuitMonitor power;
-            bool queueCommand(uint32_t light_id_, const std::vector<uint8_t> &data);
+            ResponseTrial trial;
+            void arm_trial() {
+                if (trial.active()) return;
+                if (!power.mac.valid) trial.stop("Revisa MAC");
+                else if (!is_queue_empty() || adv_state_ != AdvertiseState::IDLE) trial.stop("Cua ocupada");
+                else trial.arm(millis());
+            }
+            bool queueCommand(uint32_t light_id_, const std::vector<uint8_t> &data, bool seed=false);
 
             void clear_queue();
             bool is_queue_empty() const
@@ -67,6 +75,7 @@ namespace esphome
             {
                 std::vector<uint8_t> data;
                 uint32_t timestamp;
+                bool seed{false};
                 uint8_t retries{0};
                 static constexpr uint8_t MAX_RETRIES = 3;
             };

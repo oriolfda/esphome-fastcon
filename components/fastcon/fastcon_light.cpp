@@ -82,7 +82,9 @@ namespace esphome
             ESP_LOGD(TAG, "Advertisement Payload (%zu bytes): %s", adv_data.size(), hex_str.data());
 
             // Send the advertisement
-            const bool accepted = this->controller_->queueCommand(this->light_id_, adv_data);
+            const bool seed = this->controller_->trial.capture(light_id_, is_group_, light_data, millis());
+            const bool accepted = this->controller_->queueCommand(this->light_id_, adv_data, seed);
+            if(seed && !accepted) this->controller_->trial.stop("Cua plena");
             ESP_LOGD("fastcon.sync", "TX %s %u -> %s mode=%u queued=%d",
                      is_group_ ? "group" : "light", light_id_, is_on ? "ON" : "OFF",
                      static_cast<unsigned>(state->current_values.get_color_mode()), accepted);

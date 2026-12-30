@@ -12,7 +12,7 @@ namespace esphome
     {
         static const char *const TAG = "fastcon.controller";
 
-        bool FastconController::queueCommand(uint32_t light_id_, const std::vector<uint8_t> &data)
+        bool FastconController::queueCommand(uint32_t light_id_, const std::vector<uint8_t> &data, bool seed)
         {
             std::lock_guard<std::mutex> lock(queue_mutex_);
             if (queue_.size() >= max_queue_size_)
@@ -24,6 +24,7 @@ namespace esphome
 
             Command cmd;
             cmd.data = data;
+            cmd.seed = seed;
             cmd.timestamp = millis();
             cmd.retries = 0;
 
@@ -57,11 +58,16 @@ namespace esphome
             case AdvertiseState::IDLE:
             {
                 std::lock_guard<std::mutex> lock(queue_mutex_);
-                if (queue_.empty())
-                    return;
-
-                Command cmd = queue_.front();
-                queue_.pop();
+                const bool replay = trial.due(now);
+                Command cmd;
+                if (replay && queue_.empty()) {
+                    cmd.data = single_control(229, trial.values, true);
+                } else {
+                    if (queue_.empty()) return;
+                    cmd = queue_.front();
+                    queue_.pop();
+                    if (trial.active() && !cmd.seed) trial.stop("Altra ordre");
+                }
 
                 esp_ble_adv_params_t adv_params = {
                     .adv_int_min = adv_interval_min_,
@@ -94,6 +100,7 @@ namespace esphome
                 esp_err_t err = esp_ble_gap_config_adv_data_raw(adv_data_raw, adv_data_len);
                 if (err != ESP_OK)
                 {
+                    if (replay || cmd.seed) trial.stop("Error BLE");
                     ESP_LOGW(TAG, "Error setting raw advertisement data (err=%d): %s", err, esp_err_to_name(err));
                     return;
                 }
@@ -101,10 +108,12 @@ namespace esphome
                 err = esp_ble_gap_start_advertising(&adv_params);
                 if (err != ESP_OK)
                 {
+                    if (replay || cmd.seed) trial.stop("Error BLE");
                     ESP_LOGW(TAG, "Error starting advertisement (err=%d): %s", err, esp_err_to_name(err));
                     return;
                 }
 
+                if (replay || cmd.seed) trial.started(millis());
                 adv_state_ = AdvertiseState::ADVERTISING;
                 state_start_time_ = now;
                 ESP_LOGV(TAG, "Started advertising");
