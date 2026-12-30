@@ -1,0 +1,27 @@
+button:
+  id: key_${key}
+  x: ${px}
+  y: ${py}
+  width: ${w}
+  height: ${h}
+  radius: 11
+  bg_color: 0x273446
+  shadow_width: 0
+  on_click:
+    - if:
+        condition:
+          and:
+            - api.connected:
+                state_subscription_only: true
+            - lambda: 'return id(ha_${key}).state == "on" || id(ha_${key}).state == "off";'
+        then:
+          - homeassistant.action:
+              action: light.toggle
+              data:
+                entity_id: light.${cc_prefix}${key}
+  widgets:
+    - label:
+        id: caption_${key}
+        align: CENTER
+        text: "${caption}"
+        text_color: 0x8593A5

@@ -1,0 +1,212 @@
+substitutions:
+  cc_prefix: fastcon_qa_qa_
+packages:
+  hardware: !include hardware.yaml
+text_sensor:
+  - !include {file: state.yaml, vars: {key: l1}}
+  - !include {file: state.yaml, vars: {key: l2}}
+  - !include {file: state.yaml, vars: {key: l3}}
+  - !include {file: state.yaml, vars: {key: l4}}
+  - !include {file: state.yaml, vars: {key: r1}}
+  - !include {file: state.yaml, vars: {key: r2}}
+  - !include {file: state.yaml, vars: {key: r3}}
+  - !include {file: state.yaml, vars: {key: r4}}
+  - !include {file: state.yaml, vars: {key: lh1}}
+  - !include {file: state.yaml, vars: {key: lh2}}
+  - !include {file: state.yaml, vars: {key: rh1}}
+  - !include {file: state.yaml, vars: {key: rh2}}
+  - !include {file: state.yaml, vars: {key: h1}}
+  - !include {file: state.yaml, vars: {key: h2}}
+  - !include {file: state.yaml, vars: {key: e1}}
+  - !include {file: state.yaml, vars: {key: e2}}
+  - !include {file: state.yaml, vars: {key: v1}}
+  - !include {file: state.yaml, vars: {key: v2}}
+  - !include {file: state.yaml, vars: {key: v3}}
+  - !include {file: state.yaml, vars: {key: v4}}
+  - !include {file: state.yaml, vars: {key: z1}}
+  - !include {file: state.yaml, vars: {key: z2}}
+  - !include {file: state.yaml, vars: {key: centro}}
+  - !include {file: state.yaml, vars: {key: esquinas}}
+  - !include {file: state.yaml, vars: {key: luz_1}}
+  - !include {file: state.yaml, vars: {key: llum}}
+  - !include {file: state.yaml, vars: {key: luz_2}}
+  - platform: homeassistant
+    id: power_1
+    entity_id: binary_sensor.${cc_prefix}alimentacio_luz_1
+    internal: true
+  - platform: homeassistant
+    id: power_2
+    entity_id: binary_sensor.${cc_prefix}alimentacio_luz_2
+    internal: true
+interval:
+  - interval: 1s
+    then:
+      - if:
+          condition:
+            api.connected:
+              state_subscription_only: true
+          then:
+            - lvgl.label.update:
+                id: connection
+                text: !lambda |-
+                  auto value = [](const auto &v) { return v=="on" ? "ON" : v=="off" ? "OFF" : "?"; };
+                  return std::string("HA   /   I1  ") + value(id(power_1).state) + "     I2  " + value(id(power_2).state);
+          else:
+            - lvgl.label.update:
+                id: connection
+                text: "HA desconnectat"
+lvgl:
+  buffer_size: 12%
+  top_layer:
+    widgets:
+      - label:
+          id: connection
+          align: TOP_MID
+          y: 7
+          text_color: 0x70D9CA
+          text: "Connectant..."
+      - !include {file: tile.yaml, vars: {key: luz_1, caption: "Luz 1", px: 7, py: 199, w: 98, h: 36}}
+      - !include {file: tile.yaml, vars: {key: llum, caption: "Tot", px: 111, py: 199, w: 98, h: 36}}
+      - !include {file: tile.yaml, vars: {key: luz_2, caption: "Luz 2", px: 215, py: 199, w: 98, h: 36}}
+  pages:
+    - id: page_0
+      bg_color: 0x101A29
+      widgets:
+        - button:
+            x: 7
+            y: 29
+            width: 98
+            height: 38
+            radius: 9
+            shadow_width: 0
+            bg_color: 0x116A69
+            on_click:
+              - lvgl.page.show: page_0
+            widgets:
+              - label: {align: CENTER, text: "Llums", text_color: 0xFFFFFF}
+        - button:
+            x: 111
+            y: 29
+            width: 98
+            height: 38
+            radius: 9
+            shadow_width: 0
+            bg_color: 0x1B293B
+            on_click:
+              - lvgl.page.show: page_1
+            widgets:
+              - label: {align: CENTER, text: "Grups", text_color: 0xFFFFFF}
+        - button:
+            x: 215
+            y: 29
+            width: 98
+            height: 38
+            radius: 9
+            shadow_width: 0
+            bg_color: 0x1B293B
+            on_click:
+              - lvgl.page.show: page_2
+            widgets:
+              - label: {align: CENTER, text: "Zones", text_color: 0xFFFFFF}
+        - !include {file: tile.yaml, vars: {key: l1, caption: "L1", px: 7, py: 74, w: 72, h: 58}}
+        - !include {file: tile.yaml, vars: {key: l2, caption: "L2", px: 85, py: 74, w: 72, h: 58}}
+        - !include {file: tile.yaml, vars: {key: l3, caption: "L3", px: 163, py: 74, w: 72, h: 58}}
+        - !include {file: tile.yaml, vars: {key: l4, caption: "L4", px: 241, py: 74, w: 72, h: 58}}
+        - !include {file: tile.yaml, vars: {key: r1, caption: "R1", px: 7, py: 138, w: 72, h: 58}}
+        - !include {file: tile.yaml, vars: {key: r2, caption: "R2", px: 85, py: 138, w: 72, h: 58}}
+        - !include {file: tile.yaml, vars: {key: r3, caption: "R3", px: 163, py: 138, w: 72, h: 58}}
+        - !include {file: tile.yaml, vars: {key: r4, caption: "R4", px: 241, py: 138, w: 72, h: 58}}
+    - id: page_1
+      bg_color: 0x101A29
+      widgets:
+        - button:
+            x: 7
+            y: 29
+            width: 98
+            height: 38
+            radius: 9
+            shadow_width: 0
+            bg_color: 0x1B293B
+            on_click:
+              - lvgl.page.show: page_0
+            widgets:
+              - label: {align: CENTER, text: "Llums", text_color: 0xFFFFFF}
+        - button:
+            x: 111
+            y: 29
+            width: 98
+            height: 38
+            radius: 9
+            shadow_width: 0
+            bg_color: 0x116A69
+            on_click:
+              - lvgl.page.show: page_1
+            widgets:
+              - label: {align: CENTER, text: "Grups", text_color: 0xFFFFFF}
+        - button:
+            x: 215
+            y: 29
+            width: 98
+            height: 38
+            radius: 9
+            shadow_width: 0
+            bg_color: 0x1B293B
+            on_click:
+              - lvgl.page.show: page_2
+            widgets:
+              - label: {align: CENTER, text: "Zones", text_color: 0xFFFFFF}
+        - !include {file: tile.yaml, vars: {key: lh1, caption: "LH1", px: 7, py: 74, w: 72, h: 58}}
+        - !include {file: tile.yaml, vars: {key: lh2, caption: "LH2", px: 85, py: 74, w: 72, h: 58}}
+        - !include {file: tile.yaml, vars: {key: rh1, caption: "RH1", px: 163, py: 74, w: 72, h: 58}}
+        - !include {file: tile.yaml, vars: {key: rh2, caption: "RH2", px: 241, py: 74, w: 72, h: 58}}
+        - !include {file: tile.yaml, vars: {key: h1, caption: "H1", px: 7, py: 138, w: 72, h: 58}}
+        - !include {file: tile.yaml, vars: {key: h2, caption: "H2", px: 85, py: 138, w: 72, h: 58}}
+        - !include {file: tile.yaml, vars: {key: e1, caption: "E1", px: 163, py: 138, w: 72, h: 58}}
+        - !include {file: tile.yaml, vars: {key: e2, caption: "E2", px: 241, py: 138, w: 72, h: 58}}
+    - id: page_2
+      bg_color: 0x101A29
+      widgets:
+        - button:
+            x: 7
+            y: 29
+            width: 98
+            height: 38
+            radius: 9
+            shadow_width: 0
+            bg_color: 0x1B293B
+            on_click:
+              - lvgl.page.show: page_0
+            widgets:
+              - label: {align: CENTER, text: "Llums", text_color: 0xFFFFFF}
+        - button:
+            x: 111
+            y: 29
+            width: 98
+            height: 38
+            radius: 9
+            shadow_width: 0
+            bg_color: 0x1B293B
+            on_click:
+              - lvgl.page.show: page_1
+            widgets:
+              - label: {align: CENTER, text: "Grups", text_color: 0xFFFFFF}
+        - button:
+            x: 215
+            y: 29
+            width: 98
+            height: 38
+            radius: 9
+            shadow_width: 0
+            bg_color: 0x116A69
+            on_click:
+              - lvgl.page.show: page_2
+            widgets:
+              - label: {align: CENTER, text: "Zones", text_color: 0xFFFFFF}
+        - !include {file: tile.yaml, vars: {key: v1, caption: "V1", px: 7, py: 74, w: 72, h: 58}}
+        - !include {file: tile.yaml, vars: {key: v2, caption: "V2", px: 85, py: 74, w: 72, h: 58}}
+        - !include {file: tile.yaml, vars: {key: v3, caption: "V3", px: 163, py: 74, w: 72, h: 58}}
+        - !include {file: tile.yaml, vars: {key: v4, caption: "V4", px: 241, py: 74, w: 72, h: 58}}
+        - !include {file: tile.yaml, vars: {key: z1, caption: "Z1", px: 7, py: 138, w: 72, h: 58}}
+        - !include {file: tile.yaml, vars: {key: z2, caption: "Z2", px: 85, py: 138, w: 72, h: 58}}
+        - !include {file: tile.yaml, vars: {key: centro, caption: "Centre", px: 163, py: 138, w: 72, h: 58}}
+        - !include {file: tile.yaml, vars: {key: esquinas, caption: "Cantons", px: 241, py: 138, w: 72, h: 58}}

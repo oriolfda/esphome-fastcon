@@ -1,0 +1,15 @@
+esphome:
+  name: centre-control-test
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+logger:
+wifi:
+  ssid: test-network
+  password: test-only-123
+api:
+ota:
+  - platform: esphome
+packages:
+  panel: !include ../centre_control/panel.yaml

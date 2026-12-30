@@ -1,0 +1,41 @@
+spi:
+  - id: lcd_bus
+    clk_pin: 14
+    mosi_pin: 13
+    miso_pin: 12
+  - id: touch_bus
+    clk_pin: 25
+    mosi_pin: 32
+    miso_pin: 39
+display:
+  - platform: mipi_spi
+    model: ILI9341
+    id: lcd
+    spi_id: lcd_bus
+    cs_pin: 15
+    dc_pin: 2
+    reset_pin: 4
+    invert_colors: false
+    rotation: 90
+    auto_clear_enabled: false
+    update_interval: never
+touchscreen:
+  - platform: xpt2046
+    id: digitizer
+    spi_id: touch_bus
+    cs_pin: 33
+    interrupt_pin: 36
+    calibration: {x_min: 250, x_max: 3750, y_min: 250, y_max: 3750}
+    transform:
+      swap_xy: true
+output:
+  - platform: ledc
+    pin: 21
+    id: pwm_lcd
+light:
+  - platform: monochromatic
+    output: pwm_lcd
+    name: "Pantalla"
+    id: backlight
+    restore_mode: ALWAYS_ON
+    default_transition_length: 200ms
