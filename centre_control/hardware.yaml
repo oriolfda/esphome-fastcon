@@ -38,8 +38,11 @@ touchscreen:
           then:
             - light.turn_on: backlight
       - script.execute: screen_timer
-    calibration: {x_min: 250, x_max: 3750, y_min: 250, y_max: 3750}
-    # LVGL rotates both the display and touch coordinates.
+    # USB a la dreta. X creix cap avall i Y cap a la dreta.
+    # LVGL a 90 graus intercanvia els eixos i inverteix X.
+    calibration: {x_min: 318, x_max: 3741, y_min: 224, y_max: 3689}
+    transform:
+      mirror_x: true
 output:
   - platform: ledc
     pin: 21
