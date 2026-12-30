@@ -56,6 +56,21 @@ struct CircuitPresence {
   bool ready = false, irregular = false;
   bool publish = false, scene = false;
   void reset(uint32_t) { *this = {}; }
+  void link_tick(bool up, uint32_t now, uint32_t hold) {
+    publish = scene = false;
+    if (up) {
+      publish = state != 1;
+      scene = state == 0 && qualified;
+      qualified = false;
+      state = 1;
+    } else if (state == 1) {
+      last = now;
+      state = 0;
+      publish = true;
+    } else if (state == 0 && !qualified && now-last >= hold) {
+      scene = qualified = true;
+    }
+  }
   void seen(uint32_t now) {
     if (!fresh && state == 0) return_gap = now - last;
     if (!received) start = now;

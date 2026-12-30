@@ -2,6 +2,22 @@
 #include <cstdint>
 #include <string>
 namespace esphome::fastcon {
+struct GattWatch {
+  uint64_t address=0, target=0;
+  uint32_t seen=0, since=0, checked=0;
+  unsigned requested=0, actual=0;
+  uint8_t type=0;
+  bool pending=false, owned=false, up=false, failed=false;
+  void offer(uint64_t air,uint8_t kind,uint32_t now) {
+    if(owned || !air || kind>1) return;
+    address=air; type=kind; seen=now; pending=true;
+  }
+  std::string report() const {
+    if(up) return actual ? "GATT ON - " + std::to_string(actual*10) + " ms" : "GATT ON";
+    if(owned) return "Connectant";
+    return failed ? "Sense enllac - reintent amb anunci" : "Esperant anunci";
+  }
+};
 struct GattTrial {
   enum Stage { REST, LISTEN, FOUND, OPENING, LINK };
   Stage stage=REST;

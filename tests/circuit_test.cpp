@@ -6,6 +6,19 @@
 using namespace esphome::fastcon;
 int main() {
   {
+    CircuitPresence c;
+    c.link_tick(false,0,30000); assert(c.state==-1 && !c.publish);
+    c.link_tick(true,1,30000); assert(c.publish && !c.scene);
+    c.link_tick(false,100,30000); assert(c.publish && !c.scene);
+    c.link_tick(true,10100,30000); assert(c.publish && !c.scene);
+    c.link_tick(false,11000,30000);
+    c.link_tick(false,40999,30000); assert(!c.publish && !c.scene);
+    c.link_tick(false,41000,30000); assert(c.scene);
+    c.link_tick(false,42000,30000); assert(!c.scene);
+    c.link_tick(true,43000,30000); assert(c.scene && c.publish);
+    c.link_tick(true,44000,30000); assert(!c.scene && !c.publish);
+  }
+  {
     GattTrial g;
     g.arm(5,0);
     g.found(1,1,0); assert(g.stage==GattTrial::LISTEN);

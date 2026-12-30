@@ -70,6 +70,10 @@ ble_client:
     mac_address: "02:00:00:00:00:01"
     auto_connect: false
 
+  - id: fc_gatt_r
+    mac_address: "02:00:00:00:00:02"
+    auto_connect: false
+
 esp32_ble_tracker:
   scan_parameters:
     interval: 120ms
@@ -86,6 +90,10 @@ esp32_ble_tracker:
               const uint64_t air = mac;
               mac = m.mac.observe(mac, millis(), matches(raw,id(fc_saved_1),id(fc_set_1)) ? 1 :
                   matches(raw,id(fc_saved_2),id(fc_set_2)) ? 2 : 0);
+              if (id(fc_dual).state && id(fc_monitor).state && m.mac.valid)
+                for(int i=0;i<2;++i)
+                  if(mac==m.mac.sets[i][1])
+                    id(fastcon_controller).watches[i].offer(air,uint8_t(x.get_scan_result().ble_addr_type),millis());
               auto &link = id(fastcon_controller).link_test;
               if (link.stage == esphome::fastcon::GattTrial::LISTEN && m.mac.valid) {
                 for (unsigned i=0;i<8;i++)
@@ -104,7 +112,7 @@ esp32_ble_tracker:
                 m.mac.inspect(scan.ble_adv + adv, rsp);
               }
             }
-            if (id(fc_monitor).state && !id(fc_trial_phase)) {
+            if (!id(fc_dual).state && id(fc_monitor).state && !id(fc_trial_phase)) {
               if (id(fc_use_mac).state) {
                 if (m.mac.valid) m.receive(mac,m.mac.sets[0][0],m.mac.sets[1][0],millis(),m.mac.sets[0],m.mac.sets[1]);
               } else m.receive(raw,id(fc_saved_1),id(fc_saved_2),millis(),id(fc_set_1),id(fc_set_2));
@@ -169,7 +177,10 @@ text_sensor:
     name: "QA GATT Estat"
     entity_category: diagnostic
     update_interval: 1s
-    lambda: 'return id(fastcon_controller).link_test.status;'
+    lambda: |-
+      if(id(fc_dual).state && id(fc_monitor).state)
+        return std::string("L2 ") + id(fastcon_controller).watches[0].report() + " | R2 " + id(fastcon_controller).watches[1].report();
+      return id(fastcon_controller).link_test.status;
   - platform: template
     name: "QA Prova RX Estat"
     entity_category: diagnostic
@@ -207,6 +218,7 @@ text_sensor:
     lambda: |-
       if (id(fc_source_1).active_index().value_or(0)) return std::string("Manual");
       if (!id(fc_monitor).state || id(fc_trial_phase)) return std::string("Pausa");
+      if (id(fc_dual).state) return id(fastcon_controller).power.mac.valid ? id(fastcon_controller).watches[0].report() : std::string("Revisa MAC");
       if (id(fc_use_mac).state ? !id(fastcon_controller).power.mac.valid : !id(fc_saved_1)) return std::string("Sense dades");
       auto &line = id(fastcon_controller).power.line[0];
       if (!line.received) return std::string("Esperant primer senyal");
@@ -233,6 +245,7 @@ text_sensor:
     lambda: |-
       if (id(fc_source_2).active_index().value_or(0)) return std::string("Manual");
       if (!id(fc_monitor).state || id(fc_trial_phase)) return std::string("Pausa");
+      if (id(fc_dual).state) return id(fastcon_controller).power.mac.valid ? id(fastcon_controller).watches[1].report() : std::string("Revisa MAC");
       if (id(fc_use_mac).state ? !id(fastcon_controller).power.mac.valid : !id(fc_saved_2)) return std::string("Sense dades");
       auto &line = id(fastcon_controller).power.line[1];
       if (!line.received) return std::string("Esperant primer senyal");
@@ -256,6 +269,7 @@ text_sensor:
     name: "QA BLE Calibratge"
     update_interval: 5s
     lambda: |-
+      if (id(fc_dual).state) return std::string(id(fc_monitor).state ? "Monitor GATT" : "GATT en pausa");
       if (id(fc_use_mac).state) {
         if (!id(fastcon_controller).power.mac.valid) return std::string("MAC no valides");
         if (!id(fc_monitor).state) return std::string("MAC - monitor aturat");
@@ -529,6 +543,15 @@ script:
 
 switch:
   - platform: template
+    name: "QA GATT Permanent"
+    id: fc_dual
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    on_turn_on:
+      - lambda: 'id(fastcon_controller).power.reset(millis());'
+    on_turn_off:
+      - lambda: 'id(fastcon_controller).power.reset(millis());'
+  - platform: template
     name: "QA Usar MAC"
     id: fc_use_mac
     optimistic: true
@@ -695,6 +718,16 @@ time:
 
 number:
   - platform: template
+    name: "QA GATT Timeout"
+    id: fc_supervision
+    optimistic: true
+    restore_value: true
+    initial_value: 2
+    min_value: 1
+    max_value: 5
+    step: 0.5
+    unit_of_measurement: s
+  - platform: template
     name: "QA Inici nit"
     id: fc_night
     min_value: 0
@@ -790,6 +823,59 @@ interval:
     then:
       - lambda: |-
           auto &link = id(fastcon_controller).link_test;
+          const uint32_t now = millis();
+          auto &m = id(fastcon_controller).power;
+          bool busy = false;
+          for(int i=0;i<2;i++){
+            auto &w = id(fastcon_controller).watches[i];
+            if(w.owned && !w.up) busy=true;
+          }
+          for(int i=0;i<2;i++){
+            auto *client = i ? id(fc_gatt_r) : id(fc_gatt);
+            auto &w = id(fastcon_controller).watches[i];
+            const bool free_client = client->state()==esphome::esp32_ble_tracker::ClientState::IDLE;
+            if(!id(fc_monitor).state || !id(fc_dual).state || !m.mac.valid || link.active() ||
+                (w.owned && w.target!=m.mac.sets[i][1])) {
+              if(w.owned && !free_client) client->disconnect();
+              if(w.owned) m.line[i].reset(now);
+              w={};
+              continue;
+            }
+            if(!w.owned){
+              if(!busy && free_client && w.pending && now-w.seen<2500){
+                client->set_address(w.address);
+                client->set_remote_addr_type(static_cast<esp_ble_addr_type_t>(w.type));
+                w.target=m.mac.sets[i][1];
+                w.pending=false;
+                w.owned=busy=true;
+                w.since=now;
+                client->connect();
+              }
+              continue;
+            }
+            if(!client->connected()){
+              if(free_client && (w.up || now-w.since>500)){
+                w={}; w.failed=true;
+              } else if(!w.up && now-w.since>30000) client->disconnect();
+              continue;
+            }
+            if(!w.up){ w.up=true; w.since=now; }
+            if(now-w.checked<1000) continue;
+            w.checked=now;
+            esp_ble_conn_update_params_t params{};
+            for(int j=0;j<6;j++) params.bda[j]=uint8_t(w.address>>(40-j*8));
+            esp_gap_conn_params_t current{};
+            if(esp_ble_get_current_conn_params(params.bda,&current)==ESP_OK) w.actual=current.timeout;
+            const unsigned desired=unsigned(id(fc_supervision).state*100);
+            if(now-w.since>=8000 && desired>=100 && desired<=500 && w.requested!=desired){
+              w.requested=desired;
+              params.min_int=80;
+              params.max_int=120;
+              params.latency=0;
+              params.timeout=desired;
+              if(w.actual!=desired) esp_ble_gap_update_conn_params(&params);
+            }
+          }
           if (!link.active()) return;
           const bool idle = id(fc_gatt).state()==esphome::esp32_ble_tracker::ClientState::IDLE;
           const bool stop = id(fc_monitor).state || id(fc_auto).state || id(fc_trial_enabled).state ||
@@ -802,7 +888,7 @@ interval:
           id(fc_gatt).set_remote_addr_type(static_cast<esp_ble_addr_type_t>(link.type));
           link.opening(millis());
           id(fc_gatt).connect();
-  - interval: 1s
+  - interval: 200ms
     then:
       - lambda: |-
           using namespace esphome::fastcon;
@@ -815,7 +901,7 @@ interval:
             m.reset(now);
             return;
           }
-          const bool exact = id(fc_use_mac).state;
+          const bool exact = id(fc_dual).state || id(fc_use_mac).state;
           const bool saved[] = {exact ? m.mac.valid : bool(id(fc_saved_1)), exact ? m.mac.valid : bool(id(fc_saved_2))};
           const int source[] = {int(id(fc_source_1).active_index().value_or(0)),
                                 int(id(fc_source_2).active_index().value_or(0))};
@@ -828,7 +914,9 @@ interval:
             }
             if (!saved[i]) continue;
             auto &line = m.line[i];
-            line.tick(now, detect, uint32_t(id(fc_timeout).state * 1000), m.background(now, line.last), uint32_t(id(fc_slow).state * 1000));
+            if (id(fc_dual).state) {
+              line.link_tick(id(fastcon_controller).watches[i].up, now, uint32_t(id(fc_timeout).state * 1000));
+            } else line.tick(now, detect, uint32_t(id(fc_timeout).state * 1000), m.background(now, line.last), uint32_t(id(fc_slow).state * 1000));
             const bool on = line.state == 1;
             if (line.publish) {
               if (i == 0) id(fc_supply_1).publish_state(on);

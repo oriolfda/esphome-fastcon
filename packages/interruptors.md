@@ -125,3 +125,9 @@ de 90 s per veure si l'enllaç cau. QA GATT Atura demana la desconnexió.
 La prova no escriu característiques ni modifica la il·luminació. Pot ocupar
 temporalment la ràdio. Un intent fallit no descarta compatibilitat GATT.
 La pèrdua d'enllaç no identifica per si sola la causa del tall.
+
+## Monitor GATT permanent (QA)
+
+Amb les vuit MAC desades, desactiva Horaris i Monitor, activa QA GATT Permanent i torna a activar QA BLE Monitor. El mode permanent utilitza directament les MAC de L2 i R2, independentment de QA Usar MAC. Mantén les fonts en Auto BLE. Tanca nRF Connect i arrenca els circuits un a un si cal per obtenir anuncis connectables. La primera connexió sincronitza sense escenes. No cal prémer GATT Inicia (prova manual).
+
+QA GATT Timeout permet demanar entre 1 i 5 s, inicialment 2 s. Després de 8 s d'enllaç es demana l'ajust una vegada per valor i connexió. QA BLE Senyal mostra el temps negociat en ms quan es pot llegir. En cas de pèrdues espúries, augmenta el valor. La pèrdua GATT és una estimació de tall, també pot ser una fallada de ràdio. El monitor espera un altre anunci per reconnectar. Sense enllaç inicial no dedueix OFF. El llindar d'escenes compta des de la pèrdua detectada fins a la reconnexió detectada, amb el retard corresponent. Una avaria prolongada pot disparar escenes. Valida els dos circuits abans d'activar Horaris.

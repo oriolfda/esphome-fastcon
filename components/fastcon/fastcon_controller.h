@@ -34,6 +34,7 @@ namespace esphome
             CircuitMonitor power;
             ResponseTrial trial;
             GattTrial link_test;
+            GattWatch watches[2];
             void arm_trial() {
                 if (trial.active()) return;
                 if (!power.mac.valid) trial.stop("Revisa MAC");
