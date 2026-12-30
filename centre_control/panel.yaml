@@ -4,6 +4,10 @@ packages:
   hardware: !include hardware.yaml
   battery: !include battery.yaml
 text_sensor:
+  - platform: wifi_info
+    ip_address:
+      id: panel_ip
+      internal: true
   - !include {file: state.yaml, vars: {key: l1}}
   - !include {file: state.yaml, vars: {key: l2}}
   - !include {file: state.yaml, vars: {key: l3}}
@@ -55,7 +59,12 @@ interval:
           else:
             - lvgl.label.update:
                 id: connection
-                text: "HA desconnectat"
+                text: !lambda |-
+                  if (!id(touch_reading).empty() && millis() - id(touch_stamp) < 4000)
+                    return id(touch_reading);
+                  if (!id(panel_ip).has_state() || id(panel_ip).state.empty())
+                    return std::string("HA desconnectat");
+                  return std::string("HA - ") + id(panel_ip).state.c_str();
 lvgl:
   rotation: 90
   buffer_size: 12%

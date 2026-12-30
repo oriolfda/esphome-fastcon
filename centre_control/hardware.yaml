@@ -27,6 +27,10 @@ touchscreen:
     threshold: 350
     on_touch:
       - lambda: |-
+          char raw[32];
+          snprintf(raw, sizeof(raw), "X %d  Y %d", touch.x_raw, touch.y_raw);
+          id(touch_reading) = raw;
+          id(touch_stamp) = millis();
           id(wake_touch) = !id(backlight).remote_values.is_on();
       - if:
           condition:
@@ -35,8 +39,7 @@ touchscreen:
             - light.turn_on: backlight
       - script.execute: screen_timer
     calibration: {x_min: 250, x_max: 3750, y_min: 250, y_max: 3750}
-    transform:
-      swap_xy: true
+    # LVGL rotates both the display and touch coordinates.
 output:
   - platform: ledc
     pin: 21
@@ -52,6 +55,11 @@ light:
     default_transition_length: 200ms
 
 globals:
+  - id: touch_stamp
+    type: uint32_t
+    initial_value: '0'
+  - id: touch_reading
+    type: std::string
   - id: wake_touch
     type: bool
     initial_value: 'false'
