@@ -98,6 +98,18 @@ esp32_ble_tracker:
 # Two CSV halves per capture. 64 x 3 digits + 63 commas <= 255.
 text_sensor:
   - platform: template
+    name: "QA BLE Calibratge"
+    update_interval: 5s
+    lambda: |-
+      if (!id(fc_saved_1) && !id(fc_saved_2)) return std::string("Pendents Luz 1 i Luz 2");
+      if (!id(fc_saved_1)) return std::string("Pendent Luz 1");
+      if (!id(fc_saved_2)) return std::string("Pendent Luz 2");
+      if (!id(fc_monitor).state) return std::string("Calibrats - monitor aturat");
+      if (!id(fc_clock).now().is_valid()) return std::string("Calibrats - esperant hora");
+      if (!(id(fc_morning).state < id(fc_day).state && id(fc_day).state < id(fc_night).state))
+        return std::string("Calibrats - revisa horaris");
+      return std::string(id(fc_auto).state ? "Calibrats - horaris actius" : "Calibrats - monitor actiu");
+  - platform: template
     name: "QA BLE Prova"
     id: fc_trial_status
     update_interval: never
@@ -167,17 +179,17 @@ script:
       right: bool
     then:
       - lambda: |-
-          auto &wanted = right ? id(r2_light_state) : id(l2_light_state);
-          wanted.turn_on().set_brightness(id(fc_low).state/100.0f).set_color_temperature(370.37f).set_transition_length(0u).perform();
+          auto *wanted = right ? id(r2_light_state) : id(l2_light_state);
+          wanted->turn_on().set_brightness(id(fc_low).state/100.0f).set_color_temperature(370.37f).set_transition_length(0u).perform();
       - delay: 300ms
       - lambda: |-
           if (!id(fc_auto).state || !id(fc_monitor).state || id(fc_trial_phase)) return;
           auto &m = id(fastcon_controller).power;
           if (m.line[right ? 1 : 0].state != 1) return;
-          auto &other = right ? id(luz_1_light_state) : id(luz_2_light_state);
-          if (m.line[right ? 0 : 1].state == 1) other.turn_off().set_transition_length(0u).perform();
-          auto *circuit = right ? &id(luz_2_out) : &id(luz_1_out);
-          auto *except = right ? &id(r2_out) : &id(l2_out);
+          auto *other = right ? id(luz_1_light_state) : id(luz_2_light_state);
+          if (m.line[right ? 0 : 1].state == 1) other->turn_off().set_transition_length(0u).perform();
+          auto *circuit = right ? id(luz_2_out) : id(luz_1_out);
+          auto *except = right ? id(r2_out) : id(l2_out);
           id(fastcon_controller).groups.visit_members(circuit, [except](auto *out) {
             if (out != except) out->dawn_off();
           });
@@ -471,7 +483,7 @@ interval:
             else id(fc_supply_2).publish_state(on);
             // Initial presence alone cannot tell whether lamps were logically ON.
             if (old[i] >= 0 || !on) {
-              auto *out = i == 0 ? &id(luz_1_out) : &id(luz_2_out);
+              auto *out = i == 0 ? id(luz_1_out) : id(luz_2_out);
               id(fastcon_controller).groups.apply(out, on);
             }
           }
@@ -484,12 +496,12 @@ interval:
             auto action = esphome::fastcon::schedule(clock.hour * 60 + clock.minute, int(id(fc_night).state)*60,
                 int(id(fc_morning).state)*60, int(id(fc_day).state)*60, up,
                 m.line[1].state == 1, id(fc_fallback).state && m.line[1].state == 0);
-            auto &own = i == 0 ? id(luz_1_light_state) : id(luz_2_light_state);
-            auto &other = i == 1 ? id(luz_1_light_state) : id(luz_2_light_state);
+            auto *own = i == 0 ? id(luz_1_light_state) : id(luz_2_light_state);
+            auto *other = i == 1 ? id(luz_1_light_state) : id(luz_2_light_state);
             if (action == PowerAction::OTHER_OFF && m.line[1-i].state == 1)
-              other.turn_off().set_transition_length(0u).perform();
+              other->turn_off().set_transition_length(0u).perform();
             if (action == PowerAction::WARM)
-              own.turn_on().set_brightness(id(fc_level).state/100.0f).set_color_temperature(370.37f).set_transition_length(0u).perform();
+              own->turn_on().set_brightness(id(fc_level).state/100.0f).set_color_temperature(370.37f).set_transition_length(0u).perform();
             if (action == PowerAction::RIGHT || action == PowerAction::LEFT) {
               id(fc_dawn).execute(action == PowerAction::RIGHT);
               break;
