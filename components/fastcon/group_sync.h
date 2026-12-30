@@ -60,6 +60,12 @@ template<class Output> class GroupSync {
     }
   }
 
+  template<class Visitor> void visit_members(Output *target, Visitor visit) const {
+    for (const auto &g : groups_)
+      if (g.target == target)
+        for (auto i : g.members) visit(lights_[i]);
+  }
+
   // One-way projection. Busy outputs retain their pending user commands.
   template<class Visitor> void visit_on(Visitor visit) const {
     for (size_t i = 0; i < lights_.size(); ++i)

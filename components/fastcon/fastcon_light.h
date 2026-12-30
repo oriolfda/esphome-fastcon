@@ -27,6 +27,9 @@ namespace esphome
     
             void setup() override;
             void bind_state(light::LightState *s) { state_ = s; }
+            void dawn_off() {
+                if (state_) state_->turn_off().set_transition_length(0u).perform();
+            }
             bool set_indicator(bool on);
             light::LightTraits get_traits() override;
             void write_state(light::LightState *state) override;

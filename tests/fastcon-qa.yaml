@@ -4,6 +4,10 @@ esp32:
   board: esp32dev
   framework:
     type: arduino
+wifi:
+  ssid: "test-network"
+  password: "example-test-only"
+api:
 logger:
 esp32_ble_tracker: {}
 esp32_ble_server:
@@ -19,17 +23,17 @@ packages:
     vars: {target: qa_group, label: "QA Group", address: 201}
   light_test: !include
     file: ../packages/fastcon-light.yaml
-    vars: {target: qa_light, label: "QA Light", address: 1}
+    vars: {target: l2, label: "QA Light", address: 1}
   linked: !include
     file: ../packages/fastcon-group.yaml
-    vars: {target: linked, label: "QA Linked", address: 210, members: [qa_light_out, other_out]}
+    vars: {target: linked, label: "QA Linked", address: 210, members: [l2_out, r2_out]}
   other: !include
     file: ../packages/fastcon-light.yaml
-    vars: {target: other, label: "QA Other", address: 2}
+    vars: {target: r2, label: "QA Other", address: 2}
 
   circuit_left: !include
     file: ../packages/fastcon-group.yaml
-    vars: {target: luz_1, label: "QA Luz 1", address: 227, members: [qa_light_out]}
+    vars: {target: luz_1, label: "QA Luz 1", address: 227, members: [l2_out]}
   circuit_right: !include
     file: ../packages/fastcon-group.yaml
-    vars: {target: luz_2, label: "QA Luz 2", address: 247, members: [other_out]}
+    vars: {target: luz_2, label: "QA Luz 2", address: 247, members: [r2_out]}

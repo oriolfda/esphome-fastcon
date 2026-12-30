@@ -43,10 +43,21 @@ globals:
     type: bool
     initial_value: 'false'
 
+  - id: fc_saved_1
+    type: uint64_t
+    restore_value: true
+    initial_value: '0'
+  - id: fc_saved_2
+    type: uint64_t
+    restore_value: true
+    initial_value: '0'
+
 esp32_ble_tracker:
   on_ble_advertise:
     - then:
         - lambda: |-
+            if (id(fc_monitor).state && !id(fc_trial_phase))
+              id(fastcon_controller).power.receive(x.address_uint64(), id(fc_saved_1), id(fc_saved_2), millis());
             const int phase = id(fc_trial_phase);
             if (phase == 0 || phase == 3 || id(fc_trial_hit)) return;
             const auto addr = x.address_uint64();
@@ -150,6 +161,27 @@ esphome:
         - script.execute: fc_probe_reset
 
 script:
+  - id: fc_dawn
+    mode: restart
+    parameters:
+      right: bool
+    then:
+      - lambda: |-
+          auto &wanted = right ? id(r2_light_state) : id(l2_light_state);
+          wanted.turn_on().set_brightness(id(fc_low).state/100.0f).set_color_temperature(370.37f).set_transition_length(0u).perform();
+      - delay: 300ms
+      - lambda: |-
+          if (!id(fc_auto).state || !id(fc_monitor).state || id(fc_trial_phase)) return;
+          auto &m = id(fastcon_controller).power;
+          if (m.line[right ? 1 : 0].state != 1) return;
+          auto &other = right ? id(luz_1_light_state) : id(luz_2_light_state);
+          if (m.line[right ? 0 : 1].state == 1) other.turn_off().set_transition_length(0u).perform();
+          auto *circuit = right ? &id(luz_2_out) : &id(luz_1_out);
+          auto *except = right ? &id(r2_out) : &id(l2_out);
+          id(fastcon_controller).groups.visit_members(circuit, [except](auto *out) {
+            if (out != except) out->dawn_off();
+          });
+
   - id: fc_probe_reset
     then:
       - lambda: |-
@@ -179,6 +211,7 @@ script:
       side: int
     then:
       - lambda: |-
+          id(fc_auto).turn_off();
           id(fc_trial_seen).fill(0);
           id(fc_trial_size) = 0;
           id(fc_trial_hit) = 0;
@@ -202,42 +235,40 @@ script:
           condition:
             lambda: 'return id(fc_trial_hit) != 0;'
           timeout: 45s
-      - if:
-          condition:
-            lambda: 'return id(fc_trial_enabled).state && id(fc_trial_background) && !id(fc_trial_full) && id(fc_trial_hit) > 0;'
-          then:
-            - if:
-                condition:
-                  lambda: 'return side == 1;'
-                then:
-                  - light.turn_on:
-                      id: luz_1_light_state
-                      color_mode: RGB
-                      brightness: 50%
-                      color_brightness: 100%
-                      red: 0%
-                      green: 0%
-                      blue: 100%
-                      transition_length: 0s
-                else:
-                  - light.turn_on:
-                      id: luz_2_light_state
-                      color_mode: RGB
-                      brightness: 50%
-                      color_brightness: 100%
-                      red: 100%
-                      green: 0%
-                      blue: 0%
-                      transition_length: 0s
-            - lambda: |-
-                id(fc_trial_status).publish_state("Luz " + std::to_string(side) + " - candidat " +
-                    std::to_string(id(fc_trial_hit)) + (side == 1 ? " - ordre blau 50%" : " - ordre vermell 50%"));
-          else:
-            - lambda: |-
-                id(fc_trial_status).publish_state("Luz " + std::to_string(side) + " - sense detecció fiable");
-      - lambda: 'id(fc_trial_phase) = 0;'
+      - lambda: |-
+          const int hit = id(fc_trial_hit);
+          const uint64_t address = hit ? id(fc_trial_addr)[hit-1] : 0;
+          const auto other = side == 1 ? id(fc_saved_2) : id(fc_saved_1);
+          std::string info = "Luz " + std::to_string(side);
+          if (address && address != other && id(fc_trial_background) && !id(fc_trial_full)) {
+            if (side == 1) id(fc_saved_1) = address;
+            else id(fc_saved_2) = address;
+            info += " - calibrat";
+          } else {
+            info += " - fallat, sense canvis";
+          }
+          id(fc_trial_status).publish_state(info);
+          id(fc_trial_phase) = 0;
 
 switch:
+  - platform: template
+    name: "QA BLE Monitor"
+    id: fc_monitor
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    turn_off_action:
+      - switch.turn_off: fc_auto
+      - lambda: 'id(fastcon_controller).power.reset(millis());'
+  - platform: template
+    name: "QA Horaris"
+    id: fc_auto
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+  - platform: template
+    name: "QA Alternativa L2"
+    id: fc_fallback
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
   - platform: template
     id: fc_trial_enabled
     name: "QA BLE Experimental"
@@ -255,7 +286,7 @@ button:
     on_press:
       - if:
           condition:
-            lambda: 'return id(fc_trial_enabled).state && !id(fc_probe_active) && !id(fc_trial_phase);'
+            lambda: 'return id(fc_trial_enabled).state && !id(fc_monitor).state && !id(fc_probe_active) && !id(fc_trial_phase);'
           then:
             - script.execute:
                 id: fc_trial
@@ -265,7 +296,7 @@ button:
     on_press:
       - if:
           condition:
-            lambda: 'return id(fc_trial_enabled).state && !id(fc_probe_active) && !id(fc_trial_phase);'
+            lambda: 'return id(fc_trial_enabled).state && !id(fc_monitor).state && !id(fc_probe_active) && !id(fc_trial_phase);'
           then:
             - script.execute:
                 id: fc_trial
@@ -339,3 +370,128 @@ button:
                 ESP_LOGI("fastcon.probe", "%c %s / %s", 'A'+slot, halves[0].c_str(), halves[1].c_str());
                 id(fc_probe_next)++;
                 id(fc_ble_estat).publish_state(pending[id(fc_probe_next)]);
+
+time:
+  - platform: homeassistant
+    id: fc_clock
+    timezone: Europe/Madrid
+
+number:
+  - platform: template
+    name: "QA Inici nit"
+    id: fc_night
+    min_value: 0
+    max_value: 23
+    step: 1
+    initial_value: 23
+    restore_value: true
+    optimistic: true
+    mode: box
+  - platform: template
+    name: "QA Inici mati"
+    id: fc_morning
+    min_value: 0
+    max_value: 23
+    step: 1
+    initial_value: 6
+    restore_value: true
+    optimistic: true
+    mode: box
+  - platform: template
+    name: "QA Inici dia"
+    id: fc_day
+    min_value: 0
+    max_value: 23
+    step: 1
+    initial_value: 8
+    restore_value: true
+    optimistic: true
+    mode: box
+  - platform: template
+    name: "QA Espera OFF segons"
+    id: fc_timeout
+    min_value: 30
+    max_value: 180
+    step: 5
+    initial_value: 75
+    restore_value: true
+    optimistic: true
+    mode: box
+  - platform: template
+    name: "QA Brillantor normal"
+    id: fc_level
+    min_value: 1
+    max_value: 100
+    step: 1
+    initial_value: 50
+    restore_value: true
+    optimistic: true
+    mode: box
+  - platform: template
+    name: "QA Brillantor mati"
+    id: fc_low
+    min_value: 1
+    max_value: 100
+    step: 1
+    initial_value: 10
+    restore_value: true
+    optimistic: true
+    mode: box
+
+binary_sensor:
+  - platform: template
+    id: fc_supply_1
+    name: "QA Alimentacio Luz 1"
+    device_class: power
+  - platform: template
+    id: fc_supply_2
+    name: "QA Alimentacio Luz 2"
+    device_class: power
+
+interval:
+  - interval: 1s
+    then:
+      - lambda: |-
+          using namespace esphome::fastcon;
+          auto &m = id(fastcon_controller).power;
+          const uint32_t now = millis();
+          if (!id(fc_monitor).state || id(fc_trial_phase)) {
+            m.reset(now);
+            return;
+          }
+          const uint64_t saved[] = {id(fc_saved_1), id(fc_saved_2)};
+          int old[] = {m.line[0].state, m.line[1].state};
+          bool changed[2]{};
+          for (int i = 0; i < 2; ++i) {
+            if (!saved[i]) continue;
+            changed[i] = m.line[i].tick(now, uint32_t(id(fc_timeout).state * 1000), m.background(now));
+            if (!changed[i]) continue;
+            const bool on = m.line[i].state == 1;
+            if (i == 0) id(fc_supply_1).publish_state(on);
+            else id(fc_supply_2).publish_state(on);
+            // Initial presence alone cannot tell whether lamps were logically ON.
+            if (old[i] >= 0 || !on) {
+              auto *out = i == 0 ? &id(luz_1_out) : &id(luz_2_out);
+              id(fastcon_controller).groups.apply(out, on);
+            }
+          }
+          if (!id(fc_auto).state || !saved[0] || !saved[1]) return;
+          auto clock = id(fc_clock).now();
+          if (!clock.is_valid()) return;
+          for (int i = 0; i < 2; ++i) {
+            if (!changed[i] || old[i] < 0) continue;
+            const bool up = m.line[i].state == 1;
+            auto action = esphome::fastcon::schedule(clock.hour * 60 + clock.minute, int(id(fc_night).state)*60,
+                int(id(fc_morning).state)*60, int(id(fc_day).state)*60, up,
+                m.line[1].state == 1, id(fc_fallback).state && m.line[1].state == 0);
+            auto &own = i == 0 ? id(luz_1_light_state) : id(luz_2_light_state);
+            auto &other = i == 1 ? id(luz_1_light_state) : id(luz_2_light_state);
+            if (action == PowerAction::OTHER_OFF && m.line[1-i].state == 1)
+              other.turn_off().set_transition_length(0u).perform();
+            if (action == PowerAction::WARM)
+              own.turn_on().set_brightness(id(fc_level).state/100.0f).set_color_temperature(370.37f).set_transition_length(0u).perform();
+            if (action == PowerAction::RIGHT || action == PowerAction::LEFT) {
+              id(fc_dawn).execute(action == PowerAction::RIGHT);
+              break;
+            }
+          }

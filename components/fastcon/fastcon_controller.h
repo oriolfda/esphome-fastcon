@@ -1,6 +1,7 @@
 #pragma once
 
 #include "group_sync.h"
+#include "circuit_presence.h"
 #include "esphome/components/light/light_state.h"
 #include <queue>
 #include <mutex>
@@ -28,6 +29,7 @@ namespace esphome
                                                 bool is_group);
 
             GroupSync<FastconLight> groups;
+            CircuitMonitor power;
             bool queueCommand(uint32_t light_id_, const std::vector<uint8_t> &data);
 
             void clear_queue();
