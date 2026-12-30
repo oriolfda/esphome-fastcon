@@ -77,7 +77,20 @@ int main() {
       d.inspect(data,sizeof(data));
       probe.reset(3500);
       assert(d.summary(4000)=="RX 2 (1s) | C1 1 C2 1 | MAC R4 | INV L1 | DADES L2R3");
-      assert(!d.stats[0].count && d.stats[7].count==1);
+      assert(d.stats[0].count==1 && d.stats[7].count==1);
+      for(unsigned i=0;i<8;i++){
+        probe.reset(4000);
+        const auto v=d.sets[i/4][i%4];
+        auto normalized=d.observe(MacProbe::reverse6(v),4100,0);
+        assert(normalized==v);
+        probe.receive(normalized,d.sets[0][0],d.sets[1][0],4100,d.sets[0],d.sets[1]);
+        assert(probe.line[i/4].received && !probe.line[1-i/4].received);
+      }
+      assert(d.stats[0].peak==2100 && d.reversed==255);
+      assert(d.observe(0x551122334466ULL,4200,0)==0x551122334466ULL);
+      assert(d.configure(list.substr(0,13)+"0100000000AA"+list.substr(25)));
+      assert(d.observe(0x0100000000aaULL,4500,0)==0x0100000000aaULL);
+      assert(d.stats[1].count==1 && !d.stats[0].count);
     }
     mac.observe(0xaa0000000001ULL,100,1);
     mac.observe(0xaa0000000001ULL,2200,1);

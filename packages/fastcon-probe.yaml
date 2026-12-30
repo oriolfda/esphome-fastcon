@@ -77,7 +77,7 @@ esp32_ble_tracker:
             for (int j=0;j<6;j++) mac=(mac<<8)|x.address()[j];
             {
               using esphome::fastcon::matches;
-              m.mac.observe(mac, millis(), matches(raw,id(fc_saved_1),id(fc_set_1)) ? 1 :
+              mac = m.mac.observe(mac, millis(), matches(raw,id(fc_saved_1),id(fc_set_1)) ? 1 :
                   matches(raw,id(fc_saved_2),id(fc_set_2)) ? 2 : 0);
               const auto &scan = x.get_scan_result();
               const size_t adv = scan.adv_data_len, rsp = scan.scan_rsp_len;

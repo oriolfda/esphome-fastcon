@@ -177,19 +177,27 @@ struct MacProbe {
     }
     return valid=true;
   }
-  void observe(uint64_t a, uint32_t now, int match) {
+  uint64_t observe(uint64_t a, uint32_t now, int match) {
     ++packets; latest=now;
     if(match==1 || match==2) ++calibrated[match-1];
-    if (!valid) return;
+    if (!valid) return a;
+    // Prefer a literal address over its reverse. Count a packet only once.
+    unsigned index=8;
     const auto rev=reverse6(a);
     for(unsigned i=0;i<8;i++) {
-      if(sets[i/4][i%4]==rev && rev!=a) reversed|=1u<<i;
-      if(sets[i/4][i%4]!=a) continue;
-      exact|=1u<<i;
+      if(sets[i/4][i%4]==a) {index=i; break;}
+      if(sets[i/4][i%4]==rev) index=i;
+    }
+    if(index<8) {
+      const auto i=index;
+      if(sets[i/4][i%4]==a) exact|=1u<<i;
+      else reversed|=1u<<i;
+      a=sets[i/4][i%4];
       auto &s=stats[i];
       if(s.count && now-s.last>s.peak) s.peak=now-s.last;
       s.last=now; s.count++; s.match=match;
     }
+    return a;
   }
   std::string report(unsigned side, uint32_t now) const {
     if (!valid) return "Calen 8 MAC valides";
