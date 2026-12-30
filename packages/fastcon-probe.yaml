@@ -21,8 +21,53 @@ globals:
     type: int
     initial_value: '0'
 
+  - id: fc_trial_phase
+    type: int
+    initial_value: '0'
+  - id: fc_trial_seen
+    type: 'std::array<uint8_t, 128>'
+    initial_value: 'std::array<uint8_t, 128>{}'
+  - id: fc_trial_addr
+    type: 'std::array<uint64_t, 128>'
+    initial_value: 'std::array<uint64_t, 128>{}'
+  - id: fc_trial_size
+    type: int
+    initial_value: '0'
+  - id: fc_trial_hit
+    type: int
+    initial_value: '0'
+  - id: fc_trial_background
+    type: bool
+    initial_value: 'false'
+  - id: fc_trial_full
+    type: bool
+    initial_value: 'false'
+
 esp32_ble_tracker:
   on_ble_advertise:
+    - then:
+        - lambda: |-
+            const int phase = id(fc_trial_phase);
+            if (phase == 0 || phase == 3 || id(fc_trial_hit)) return;
+            const auto addr = x.address_uint64();
+            int i = 0;
+            while (i < id(fc_trial_size) && id(fc_trial_addr)[i] != addr) ++i;
+            if (i == id(fc_trial_size)) {
+              if (phase > 2) return;
+              if (i >= 128) { id(fc_trial_full) = true; return; }
+              id(fc_trial_addr)[i] = addr;
+              ++id(fc_trial_size);
+            }
+            auto &seen = id(fc_trial_seen)[i];
+            if (phase <= 2) seen |= (1u << (phase - 1));
+            if (phase == 4) {
+              seen |= 4;
+              id(fc_trial_background) = true;
+            }
+            if (phase == 5) {
+              if (seen == 11) id(fc_trial_hit) = i + 1;
+              if (seen == 3) seen |= 8;
+            }
     - then:
         - lambda: |-
             if (!id(fc_probe_active)) return;
@@ -41,6 +86,10 @@ esp32_ble_tracker:
 
 # Two CSV halves per capture. 64 x 3 digits + 63 commas <= 255.
 text_sensor:
+  - platform: template
+    name: "QA BLE Prova"
+    id: fc_trial_status
+    update_interval: never
   - platform: template
     name: "QA BLE Estat"
     id: fc_ble_estat
@@ -123,7 +172,104 @@ script:
           id(fc_ble_f2).publish_state("-");
           id(fc_ble_estat).publish_state("A pendent (ON/ON)");
 
+  # One supervised ON -> OFF -> ON cycle. Never trigger on a timer alone.
+  - id: fc_trial
+    mode: single
+    parameters:
+      side: int
+    then:
+      - lambda: |-
+          id(fc_trial_seen).fill(0);
+          id(fc_trial_size) = 0;
+          id(fc_trial_hit) = 0;
+          id(fc_trial_background) = false;
+          id(fc_trial_full) = false;
+          id(fc_trial_phase) = 1;
+          id(fc_trial_status).publish_state("Luz " + std::to_string(side) + " - Mantén els dos circuits ON 60 s");
+      - delay: 30s
+      - lambda: 'id(fc_trial_phase) = 2;'
+      - delay: 30s
+      - lambda: |-
+          id(fc_trial_phase) = 3;
+          id(fc_trial_status).publish_state("Apaga ara Luz " + std::to_string(side) + " i espera");
+      - delay: 15s
+      - lambda: 'id(fc_trial_phase) = 4;'
+      - delay: 60s
+      - lambda: |-
+          id(fc_trial_phase) = 5;
+          id(fc_trial_status).publish_state("Encén ara Luz " + std::to_string(side) + " i espera fins a 45 s");
+      - wait_until:
+          condition:
+            lambda: 'return id(fc_trial_hit) != 0;'
+          timeout: 45s
+      - if:
+          condition:
+            lambda: 'return id(fc_trial_enabled).state && id(fc_trial_background) && !id(fc_trial_full) && id(fc_trial_hit) > 0;'
+          then:
+            - if:
+                condition:
+                  lambda: 'return side == 1;'
+                then:
+                  - light.turn_on:
+                      id: luz_1_light_state
+                      color_mode: RGB
+                      brightness: 50%
+                      color_brightness: 100%
+                      red: 0%
+                      green: 0%
+                      blue: 100%
+                      transition_length: 0s
+                else:
+                  - light.turn_on:
+                      id: luz_2_light_state
+                      color_mode: RGB
+                      brightness: 50%
+                      color_brightness: 100%
+                      red: 100%
+                      green: 0%
+                      blue: 0%
+                      transition_length: 0s
+            - lambda: |-
+                id(fc_trial_status).publish_state("Luz " + std::to_string(side) + " - candidat " +
+                    std::to_string(id(fc_trial_hit)) + (side == 1 ? " - ordre blau 50%" : " - ordre vermell 50%"));
+          else:
+            - lambda: |-
+                id(fc_trial_status).publish_state("Luz " + std::to_string(side) + " - sense detecció fiable");
+      - lambda: 'id(fc_trial_phase) = 0;'
+
+switch:
+  - platform: template
+    id: fc_trial_enabled
+    name: "QA BLE Experimental"
+    optimistic: true
+    restore_mode: ALWAYS_OFF
+    turn_off_action:
+      - script.stop: fc_trial
+      - lambda: |-
+          if (id(fc_trial_phase)) id(fc_trial_status).publish_state("Cancel·lat");
+          id(fc_trial_phase) = 0;
+
 button:
+  - platform: template
+    name: "QA BLE Luz 1"
+    on_press:
+      - if:
+          condition:
+            lambda: 'return id(fc_trial_enabled).state && !id(fc_probe_active) && !id(fc_trial_phase);'
+          then:
+            - script.execute:
+                id: fc_trial
+                side: 1
+  - platform: template
+    name: "QA BLE Luz 2"
+    on_press:
+      - if:
+          condition:
+            lambda: 'return id(fc_trial_enabled).state && !id(fc_probe_active) && !id(fc_trial_phase);'
+          then:
+            - script.execute:
+                id: fc_trial
+                side: 2
   - platform: template
     name: "QA BLE Reset"
     on_press:
@@ -133,7 +279,7 @@ button:
     on_press:
       - if:
           condition:
-            lambda: 'return !id(fc_probe_active) && id(fc_probe_next) < 6;'
+            lambda: 'return !id(fc_trial_phase) && !id(fc_probe_active) && id(fc_probe_next) < 6;'
           then:
             - lambda: |-
                 id(fc_probe_counts).fill(0);

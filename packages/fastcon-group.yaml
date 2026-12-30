@@ -3,6 +3,7 @@ defaults:
 light:
   - platform: fastcon
     name: ${label}
+    id: ${target}_light_state
     output_id: ${target}_out
     group_id: ${address}
     members: ${members}

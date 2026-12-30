@@ -26,3 +26,10 @@ packages:
   other: !include
     file: ../packages/fastcon-light.yaml
     vars: {target: other, label: "QA Other", address: 2}
+
+  circuit_left: !include
+    file: ../packages/fastcon-group.yaml
+    vars: {target: luz_1, label: "QA Luz 1", address: 227, members: [qa_light_out]}
+  circuit_right: !include
+    file: ../packages/fastcon-group.yaml
+    vars: {target: luz_2, label: "QA Luz 2", address: 247, members: [other_out]}
