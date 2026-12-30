@@ -34,14 +34,19 @@ Wi-Fi i l'API de Home Assistant. El comandament manual funciona sense activar la
 - QA Deteccio OFF segons (5 s, ajustable entre 2 i 20) estima l'apagada a partir
   de l'últim anunci només després de 60 s de recepció regular (cap interval superior
   a la meitat del llindar) i amb trànsit BLE de fons posterior. El primer anunci
-  indica ON. Durant Comprovant o Senyal irregular es manté l'última lectura i no
-  s'executen escenes per silencis d'aquest circuit. ON estable indica que es pot
-  estimar un tall. Després d'un retorn es torna a comprovar la regularitat.
-  Amb senyal esporàdic es poden perdre talls reals, fins i tot llargs.
+  indica ON. Després de cada retorn es torna a comprovar la regularitat.
+- QA OFF irregular segons (90 s, configurable de 60 a 300) substitueix el llindar
+  ràpid si el circuit no té una cadència estable. El diagnòstic mostra el temps
+  des de l'últim anunci i el llindar. Per inferir OFF cal trànsit BLE posterior
+  rebut durant els darrers 15 s, inclòs el de l'altre circuit. Si falta, apareix
+  Esperant trafic BLE. Cal haver vist el circuit almenys un cop en mode automàtic.
+  Un tall més curt que el llindar pot passar desapercebut. Una absència de ràdio
+  més llarga amb corrent pot semblar un tall.
 - QA Espera OFF segons (30 s per defecte, es conserva el valor anterior) compta des
   del mateix últim anunci. Només un tall llarg actualitza els indicadors dels llums,
   permet apagar l'altre circuit de nit i habilita l'escena en tornar el corrent.
-  Exemple amb 5/30 s: un tall de 10 s pot mostrar OFF i ON sense cap ordre.
+  Els temps no se sumen. Amb 90/30 s i senyal irregular es declara OFF als 90 s.
+  Exemple amb senyal estable i 5/30 s: un tall de 10 s pot mostrar OFF i ON sense cap ordre.
 - QA Font alimentacio Luz 1/2 permet forçar ON o OFF. En tornar a Auto BLE es conserva
   la lectura visible fins al primer anunci, sense escena. Internament el circuit queda
   indeterminat fins llavors, també en arrencar. QA BLE Senyal Luz 1/2 mostra l'espera

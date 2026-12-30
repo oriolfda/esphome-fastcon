@@ -26,7 +26,7 @@ int main() {
   m.receive(11,11,22,100000);
   tick(100001);
   assert(l.publish && !l.scene && l.state==1);
-  for (uint32_t gap : {5000u, 29000u, 42000u, 90000u}) {
+  for (uint32_t gap : {5000u, 29000u, 42000u, 48000u, 89000u}) {
     const auto base=l.last;
     for(uint32_t i=1000;i<=gap;i+=1000) {
       tick(base+i); assert(!l.publish && !l.scene && l.state==1);
@@ -34,6 +34,27 @@ int main() {
     assert(l.irregular);
     l.seen(base+gap); tick(base+gap);
     assert(!l.publish && !l.scene && !l.ready);
+  }
+  {
+    CircuitMonitor probe;
+    auto &left=probe.line[0];
+    auto check=[&](uint32_t t){
+      left.tick(t,5000,30000,probe.background(t,left.last));
+    };
+    probe.receive(11,11,22,1000); check(1000);
+    probe.receive(22,11,22,49000); check(49000);
+    assert(left.state==1 && !left.scene && !left.publish);
+    check(91000); // no recent traffic
+    assert(left.state==1 && !left.scene && !left.publish);
+    probe.receive(22,11,22,92000); check(92000);
+    assert(left.state==0 && left.scene && left.publish);
+    check(93000); assert(!left.scene && !left.publish);
+    probe.receive(11,11,22,94000); check(94000);
+    assert(left.state==1 && left.scene && left.publish);
+    left.tick(154000,5000,180000,true,60000);
+    assert(left.state==0 && !left.scene && left.publish);
+    left.seen(155000); left.tick(155001,5000,180000,true,60000);
+    assert(left.state==1 && !left.scene && left.publish);
   }
   auto stable=[&](uint32_t end){
     l.reset(end-60000);

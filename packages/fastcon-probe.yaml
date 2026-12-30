@@ -111,7 +111,14 @@ text_sensor:
       auto &line = id(fastcon_controller).power.line[0];
       if (!line.received) return std::string("Esperant primer senyal");
       char buf[64];
-      snprintf(buf, sizeof(buf), "%lus - %s", (unsigned long)((millis()-line.last)/1000),
+      const unsigned long age = (millis()-line.last)/1000;
+      if (line.state == 1 && !line.ready) {
+        const unsigned long target = (unsigned long)id(fc_slow).state;
+        snprintf(buf, sizeof(buf), "%lu/%lu s - %s", age, target,
+                 age >= target ? "Esperant trafic BLE" : line.irregular ? "Senyal irregular" : "Comprovant");
+        return std::string(buf);
+      }
+      snprintf(buf, sizeof(buf), "%lus - %s", age,
                line.state == 0 ? (line.qualified ? "OFF llarg" : "OFF curt") :
                line.ready ? "ON estable" : line.irregular ? "Senyal irregular" : "Comprovant");
       return std::string(buf);
@@ -126,7 +133,14 @@ text_sensor:
       auto &line = id(fastcon_controller).power.line[1];
       if (!line.received) return std::string("Esperant primer senyal");
       char buf[64];
-      snprintf(buf, sizeof(buf), "%lus - %s", (unsigned long)((millis()-line.last)/1000),
+      const unsigned long age = (millis()-line.last)/1000;
+      if (line.state == 1 && !line.ready) {
+        const unsigned long target = (unsigned long)id(fc_slow).state;
+        snprintf(buf, sizeof(buf), "%lu/%lu s - %s", age, target,
+                 age >= target ? "Esperant trafic BLE" : line.irregular ? "Senyal irregular" : "Comprovant");
+        return std::string(buf);
+      }
+      snprintf(buf, sizeof(buf), "%lus - %s", age,
                line.state == 0 ? (line.qualified ? "OFF llarg" : "OFF curt") :
                line.ready ? "ON estable" : line.irregular ? "Senyal irregular" : "Comprovant");
       return std::string(buf);
@@ -542,6 +556,16 @@ number:
     optimistic: true
     mode: box
   - platform: template
+    name: "QA OFF irregular segons"
+    id: fc_slow
+    min_value: 60
+    max_value: 300
+    step: 5
+    initial_value: 90
+    restore_value: true
+    optimistic: true
+    mode: box
+  - platform: template
     name: "QA Deteccio OFF segons"
     id: fc_detect
     min_value: 2
@@ -615,7 +639,7 @@ interval:
             }
             if (!saved[i]) continue;
             auto &line = m.line[i];
-            line.tick(now, detect, uint32_t(id(fc_timeout).state * 1000), m.background(now, line.last));
+            line.tick(now, detect, uint32_t(id(fc_timeout).state * 1000), m.background(now, line.last), uint32_t(id(fc_slow).state * 1000));
             const bool on = line.state == 1;
             if (line.publish) {
               if (i == 0) id(fc_supply_1).publish_state(on);

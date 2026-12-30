@@ -30,7 +30,7 @@ struct CircuitPresence {
     last = now;
     fresh = received = true;
   }
-  void tick(uint32_t now, uint32_t detect, uint32_t hold, bool background) {
+  void tick(uint32_t now, uint32_t detect, uint32_t hold, bool background, uint32_t slow = 90000) {
     publish = scene = false;
     if (limit != detect) {
       limit = detect;
@@ -61,7 +61,8 @@ struct CircuitPresence {
     if (!received) return;
     if (state == 1 && !ready) {
       if (now - last >= detect) irregular = true;
-      return;
+      // Sparse beacons use a longer confirmation window, not a permanent veto.
+      if (now - last < slow) return;
     }
     if (!background) return;
     const uint32_t gap = now - last;
@@ -90,7 +91,13 @@ struct CircuitMonitor {
   }
   bool background(uint32_t now, uint32_t after) {
     if (now - last_other > 15000) traffic = false;
-    return traffic && now - last_other < now - after;
+    const uint32_t gap = now - after;
+    if (traffic && now - last_other < gap) return true;
+    // The other calibrated circuit is also evidence of a working receiver.
+    for (const auto &peer : line)
+      if (peer.received && now - peer.last <= 15000 && now - peer.last < gap)
+        return true;
+    return false;
   }
 };
 }
