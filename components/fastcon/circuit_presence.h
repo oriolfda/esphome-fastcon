@@ -56,11 +56,13 @@ struct CircuitPresence {
   bool ready = false, irregular = false;
   bool publish = false, scene = false;
   void reset(uint32_t) { *this = {}; }
+  // Evaluate OFF once at detection, never again when the outage qualifies.
+  bool schedule_due() const { return publish && (state == 0 || scene); }
   void link_tick(bool up, uint32_t now, uint32_t hold) {
     publish = scene = false;
     if (up) {
       publish = state != 1;
-      scene = state == 0 && qualified;
+      scene = state == 0 && (qualified || now-last >= hold);
       qualified = false;
       state = 1;
     } else if (state == 1) {

@@ -71,10 +71,10 @@ Cap dels modes confirma alimentació elèctrica o compatibilitat GATT.
   Un tall més curt que el llindar pot passar desapercebut. Una absència de ràdio
   més llarga amb corrent pot semblar un tall.
 - QA Espera OFF segons (30 s per defecte, es conserva el valor anterior) compta des
-  del mateix últim anunci. Només un tall llarg actualitza els indicadors dels llums,
-  permet apagar l'altre circuit de nit i habilita l'escena en tornar el corrent.
+  del mateix últim anunci. De nit, cada OFF detectat apaga immediatament l’altre circuit alimentat.
+  El llindar només condiciona l’escena de retorn i la sincronització dels indicadors del circuit tallat.
   Els temps no se sumen. Amb 90/30 s i senyal irregular es declara OFF als 90 s.
-  Exemple amb senyal estable i 5/30 s: un tall de 10 s pot mostrar OFF i ON sense cap ordre.
+  Exemple amb senyal estable i 5/30 s: un tall de 10 s no genera cap ordre en tornar.
 - QA Font alimentacio Luz 1/2 permet forçar ON o OFF. En tornar a Auto BLE es conserva
   la lectura visible fins al primer anunci, sense escena. Internament el circuit queda
   indeterminat fins llavors, també en arrencar. QA BLE Senyal Luz 1/2 mostra l'espera
@@ -130,11 +130,11 @@ La pèrdua d'enllaç no identifica per si sola la causa del tall.
 
 Amb les vuit MAC desades, desactiva Horaris i Monitor, activa QA GATT Permanent i torna a activar QA BLE Monitor. El mode permanent utilitza directament les quatre MAC de cada circuit, independentment de QA Usar MAC. Mantén les fonts en Auto BLE. Tanca nRF Connect i arrenca els circuits un a un si cal per obtenir anuncis connectables. La primera connexió sincronitza sense escenes. No cal prémer GATT Inicia (prova manual).
 
-QA GATT Timeout permet demanar entre 1 i 5 s, inicialment 2 s. Després de 8 s d'enllaç es demana l'ajust una vegada per valor i connexió. QA BLE Senyal mostra el temps negociat en ms quan es pot llegir. En cas de pèrdues espúries, augmenta el valor. La pèrdua GATT és una estimació de tall, també pot ser una fallada de ràdio. El monitor espera un altre anunci per reconnectar. Sense enllaç inicial no dedueix OFF. El llindar d'escenes compta des de la pèrdua detectada fins al primer anunci MESH reconegut o la reconnexió, el que arribi abans. Una avaria prolongada pot disparar escenes. Valida els dos circuits abans d'activar Horaris.
+QA GATT Timeout permet demanar entre 1 i 5 s, inicialment 2 s. Després de 8 s d'enllaç es demana l'ajust una vegada per valor i connexió. QA BLE Senyal mostra el temps negociat en ms quan es pot llegir. En cas de pèrdues espúries, augmenta el valor. La pèrdua GATT és una estimació de tall, també pot ser una fallada de ràdio. El monitor espera un altre anunci per reconnectar. Sense enllaç inicial no dedueix OFF. El llindar d'escenes compta des de la pèrdua detectada fins al primer anunci MESH reconegut o la reconnexió, el que arribi abans. De nit una pèrdua de ràdio també pot apagar l’altre circuit immediatament. Valida els dos circuits abans d'activar Horaris.
 
 ### Reconnexió per circuit
 
-El monitor permanent accepta qualsevol de les quatre MAC del circuit amb nom MESH_ o servei 1828 anunciat. QA GATT Estat mostra la bombeta seleccionada. Si falla un intent, prioritza una altra bombeta amb anunci recent. El primer anunci vàlid publica ON sense esperar GATT. El diagnòstic indica MESH ON fins que es recupera l’enllaç. La primera detecció i els talls curts no activen escenes. La reconnexió posterior no repeteix l’acció. Si la connexió falla, es conserva l’últim ON observat. Un segon tall abans de recuperar GATT pot passar desapercebut perquè falta l’enllaç que permet detectar OFF.
+El monitor permanent accepta qualsevol de les quatre MAC del circuit amb nom MESH_ o servei 1828 anunciat. QA GATT Estat mostra la bombeta seleccionada. Si falla un intent, prioritza una altra bombeta amb anunci recent. El primer anunci vàlid publica ON sense esperar GATT. El diagnòstic indica MESH ON fins que es recupera l’enllaç. La primera detecció i els talls curts no activen escenes d’encesa. La reconnexió posterior no repeteix l’acció. Si la connexió falla, es conserva l’últim ON observat. Un segon tall abans de recuperar GATT pot passar desapercebut perquè falta l’enllaç que permet detectar OFF.
 
 ### Diagnòstic d’horaris
 Activa QA Horaris i QA BLE Monitor amb les fonts en Auto BLE. QA Horaris Luz 1 i Luz 2 indiquen l’última decisió automàtica per circuit. Una ordre indica la selecció de l’escena, sense confirmació de recepció. Canviar l’hora de prova no genera cap ordre. El tall llarg es mesura des de l’OFF detectat. GATT dona prioritat a la transmissió durant 1,1 s. Sense GATT, un silenci MESH no força OFF.

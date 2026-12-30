@@ -6,11 +6,25 @@
 using namespace esphome::fastcon;
 int main() {
   {
+    CircuitPresence c;
+    c.link_tick(true,0,30000); assert(!c.schedule_due());
+    c.link_tick(false,100,30000); assert(c.schedule_due());
+    assert(schedule(23*60,1380,360,480,false,true,true)==PowerAction::OTHER_OFF);
+    assert(schedule(12*60,1380,360,480,false,true,true)==PowerAction::NONE);
+    c.link_tick(true,10100,30000); assert(!c.schedule_due());
+    c.link_tick(false,11000,30000); assert(c.schedule_due());
+    c.link_tick(false,41000,30000); assert(!c.schedule_due());
+    c.link_tick(true,42000,30000); assert(c.schedule_due());
+    c.link_tick(true,43000,30000); assert(!c.schedule_due());
+    c.link_tick(false,44000,30000); assert(c.schedule_due());
+    c.link_tick(true,74000,30000); assert(c.schedule_due());
+  }
+  {
     CircuitPresence line;
     line.link_tick(true,0,30000);
     line.link_tick(false,5000,30000);
     line.link_tick(false,35000,30000);
-    assert(line.scene && schedule(23*60,1380,360,480,false,true,true)==PowerAction::OTHER_OFF);
+    assert(!line.schedule_due() && line.scene && schedule(23*60,1380,360,480,false,true,true)==PowerAction::OTHER_OFF);
     line.link_tick(true,40000,30000);
     assert(line.publish && line.scene && schedule(7*60,1380,360,480,true,true,true)==PowerAction::RIGHT);
     line.link_tick(true,41000,30000); assert(!line.scene);

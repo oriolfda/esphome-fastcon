@@ -964,13 +964,12 @@ interval:
               if (i == 0) id(fc_supply_1).publish_state(on);
               else id(fc_supply_2).publish_state(on);
             }
-            if(line.publish && !line.scene) {
+            if(line.publish && !line.schedule_due()) {
               if(!id(fc_auto).state) reason(i,"Horaris desactivats");
               else if(previous<0) reason(i,"Sincronitzacio inicial");
-              else if(on) reason(i,"ON - tall curt, sense escena");
-              else reason(i,"OFF - esperant "+std::to_string(int(id(fc_timeout).state))+" s");
+              else reason(i,"ON - tall curt, sense escena");
             }
-            changed[i] = line.scene;
+            changed[i] = line.schedule_due();
             if (line.scene) {
               auto *out = i == 0 ? id(luz_1_out) : id(luz_2_out);
               id(fastcon_controller).groups.apply(out, on);
