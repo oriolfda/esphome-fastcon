@@ -27,7 +27,7 @@ sensor:
       - sliding_window_moving_average:
           window_size: 10
           send_every: 1
-          send_first_at: 5
+      - skip_initial: 4
     on_value:
       - lambda: |-
           static float baseline = NAN;
