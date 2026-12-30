@@ -175,6 +175,46 @@ esphome:
 # Index zero uses real time. Other entries freeze only the scene decision.
 select:
   - platform: template
+    name: "QA Font alimentacio Luz 1"
+    id: fc_source_1
+    entity_category: config
+    optimistic: true
+    restore_value: false
+    initial_option: "Auto BLE"
+    options:
+      - "Auto BLE"
+      - "Forcar ON"
+      - "Forcar OFF"
+    on_value:
+      then:
+        - lambda: |-
+            auto &line = id(fastcon_controller).power.line[0];
+            line.reset(millis());
+            if (i != 0) {
+              line.state = i == 1 ? 1 : 0;
+              id(fc_supply_1).publish_state(i == 1);
+            }
+  - platform: template
+    name: "QA Font alimentacio Luz 2"
+    id: fc_source_2
+    entity_category: config
+    optimistic: true
+    restore_value: false
+    initial_option: "Auto BLE"
+    options:
+      - "Auto BLE"
+      - "Forcar ON"
+      - "Forcar OFF"
+    on_value:
+      then:
+        - lambda: |-
+            auto &line = id(fastcon_controller).power.line[1];
+            line.reset(millis());
+            if (i != 0) {
+              line.state = i == 1 ? 1 : 0;
+              id(fc_supply_2).publish_state(i == 1);
+            }
+  - platform: template
     name: "QA Hora de prova"
     id: fc_test_hour
     optimistic: true
@@ -312,6 +352,24 @@ script:
           id(fc_trial_phase) = 0;
 
 switch:
+  - platform: template
+    name: "QA Corregir estat Luz 1"
+    entity_category: config
+    restore_mode: DISABLED
+    lambda: 'return id(luz_1_light_state).remote_values.is_on();'
+    turn_on_action:
+      - lambda: 'id(fastcon_controller).groups.apply(id(luz_1_out), true);'
+    turn_off_action:
+      - lambda: 'id(fastcon_controller).groups.apply(id(luz_1_out), false);'
+  - platform: template
+    name: "QA Corregir estat Luz 2"
+    entity_category: config
+    restore_mode: DISABLED
+    lambda: 'return id(luz_2_light_state).remote_values.is_on();'
+    turn_on_action:
+      - lambda: 'id(fastcon_controller).groups.apply(id(luz_2_out), true);'
+    turn_off_action:
+      - lambda: 'id(fastcon_controller).groups.apply(id(luz_2_out), false);'
   - platform: template
     name: "QA BLE Monitor"
     id: fc_monitor
@@ -521,9 +579,15 @@ interval:
             return;
           }
           const uint64_t saved[] = {id(fc_saved_1), id(fc_saved_2)};
+          const int source[] = {int(id(fc_source_1).active_index().value_or(0)),
+                                int(id(fc_source_2).active_index().value_or(0))};
           int old[] = {m.line[0].state, m.line[1].state};
           bool changed[2]{};
           for (int i = 0; i < 2; ++i) {
+            if (source[i]) {
+              m.line[i].state = source[i] == 1 ? 1 : 0;
+              continue;
+            }
             if (!saved[i]) continue;
             changed[i] = m.line[i].tick(now, uint32_t(id(fc_timeout).state * 1000), m.background(now));
             if (!changed[i]) continue;
