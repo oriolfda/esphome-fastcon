@@ -546,10 +546,9 @@ button:
     name: "QA Inicia prova RX"
     on_press:
       - lambda: |-
-          auto &c=id(fastcon_controller);
           if (id(fc_monitor).state || id(fc_auto).state || id(fc_trial_enabled).state || id(fc_trial_phase) || id(fc_probe_active))
-            c.trial.stop("Desactiva Monitor, Horaris i Experimental");
-          else c.arm_trial();
+            id(fastcon_controller).trial.stop("Desactiva Monitor, Horaris i Experimental");
+          else id(fastcon_controller).arm_trial();
   - platform: template
     name: "QA Atura prova RX"
     on_press:
