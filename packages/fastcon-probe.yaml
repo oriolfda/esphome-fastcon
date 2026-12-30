@@ -112,7 +112,8 @@ text_sensor:
       if (!line.received) return std::string("Esperant primer senyal");
       char buf[64];
       snprintf(buf, sizeof(buf), "%lus - %s", (unsigned long)((millis()-line.last)/1000),
-               line.state == 1 ? "ON" : line.qualified ? "OFF llarg" : "OFF curt");
+               line.state == 0 ? (line.qualified ? "OFF llarg" : "OFF curt") :
+               line.ready ? "ON estable" : line.irregular ? "Senyal irregular" : "Comprovant");
       return std::string(buf);
   - platform: template
     name: "QA BLE Senyal Luz 2"
@@ -126,7 +127,8 @@ text_sensor:
       if (!line.received) return std::string("Esperant primer senyal");
       char buf[64];
       snprintf(buf, sizeof(buf), "%lus - %s", (unsigned long)((millis()-line.last)/1000),
-               line.state == 1 ? "ON" : line.qualified ? "OFF llarg" : "OFF curt");
+               line.state == 0 ? (line.qualified ? "OFF llarg" : "OFF curt") :
+               line.ready ? "ON estable" : line.irregular ? "Senyal irregular" : "Comprovant");
       return std::string(buf);
   - platform: template
     name: "QA BLE Calibratge"
@@ -613,7 +615,7 @@ interval:
             }
             if (!saved[i]) continue;
             auto &line = m.line[i];
-            line.tick(now, detect, uint32_t(id(fc_timeout).state * 1000), m.background(now));
+            line.tick(now, detect, uint32_t(id(fc_timeout).state * 1000), m.background(now, line.last));
             const bool on = line.state == 1;
             if (line.publish) {
               if (i == 0) id(fc_supply_1).publish_state(on);

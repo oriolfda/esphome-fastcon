@@ -1,3 +1,4 @@
+#include <initializer_list>
 #include "../components/fastcon/circuit_presence.h"
 #include <cassert>
 using namespace esphome::fastcon;
@@ -25,24 +26,49 @@ int main() {
   m.receive(11,11,22,100000);
   tick(100001);
   assert(l.publish && !l.scene && l.state==1);
-  tick(104999); assert(!l.publish);
-  tick(105000); assert(l.publish && !l.scene && l.state==0);
-  l.seen(110000); tick(110001);
-  assert(l.state==1 && l.publish && !l.scene);
-  tick(115000); assert(!l.scene && l.publish);
-  tick(139999); assert(!l.scene);
-  tick(140000); assert(!l.publish && l.scene && l.state==0);
-  tick(140500); assert(!l.scene);
-  l.seen(141000); tick(141050);
+  for (uint32_t gap : {5000u, 29000u, 42000u, 90000u}) {
+    const auto base=l.last;
+    for(uint32_t i=1000;i<=gap;i+=1000) {
+      tick(base+i); assert(!l.publish && !l.scene && l.state==1);
+    }
+    assert(l.irregular);
+    l.seen(base+gap); tick(base+gap);
+    assert(!l.publish && !l.scene && !l.ready);
+  }
+  auto stable=[&](uint32_t end){
+    l.reset(end-60000);
+    for(uint32_t i=0;i<=60000;i+=1000) {
+      l.seen(end-60000+i); tick(end-60000+i);
+      assert(!l.scene && l.state==1 && l.publish==(i==0));
+    }
+    assert(l.ready);
+  };
+  stable(400000);
+  tick(404999); assert(!l.publish);
+  tick(405000); assert(l.publish && !l.scene && l.state==0);
+  l.seen(410000); tick(410001);
+  assert(l.state==1 && l.publish && !l.scene && !l.ready);
+  tick(452000); assert(!l.scene && !l.publish && l.state==1);
+  stable(600000);
+  tick(605000); assert(!l.scene && l.publish);
+  tick(629999); assert(!l.scene);
+  tick(630000); assert(!l.publish && l.scene && l.state==0);
+  tick(630500); assert(!l.scene);
+  l.seen(631000); tick(631050);
   assert(l.scene && l.publish && l.state==1);
-  tick(146000); l.seen(170999); tick(171500);
+  stable(800000);
+  tick(805000); l.seen(829999); tick(830500);
   assert(l.publish && !l.scene);
-  tick(176000); l.seen(200999); tick(201050);
+  stable(900000);
+  tick(905000); l.seen(930000); tick(930050);
   assert(l.publish && l.scene);
-  tick(240000,false); assert(!l.publish && !l.scene);
-  l.reset(250000); tick(300000); assert(!l.scene && l.state==-1);
-  m.reset(0xfffffff0u);
-  l.seen(0xfffffff0u); tick(50);
+  stable(1000000);
+  tick(1040000,false); assert(!l.publish && !l.scene);
+  l.seen(1040001); tick(1040002); assert(!l.ready && !l.scene);
+  m.receive(33,11,22,1050000);
+  assert(!m.background(1056000,1051000));
+  assert(m.background(1056000,1049000));
+  stable(0xfffffff0u);
   tick(5000); assert(l.publish && !l.scene);
   tick(30000); assert(!l.publish && l.scene);
   assert(m.line[1].state==-1);

@@ -32,7 +32,12 @@ Wi-Fi i l'API de Home Assistant. El comandament manual funciona sense activar la
 ## Detecció i escenes
 
 - QA Deteccio OFF segons (5 s, ajustable entre 2 i 20) estima l'apagada a partir
-  de l'últim anunci del circuit si hi ha trànsit BLE de fons. Un anunci torna a marcar ON.
+  de l'últim anunci només després de 60 s de recepció regular (cap interval superior
+  a la meitat del llindar) i amb trànsit BLE de fons posterior. El primer anunci
+  indica ON. Durant Comprovant o Senyal irregular es manté l'última lectura i no
+  s'executen escenes per silencis d'aquest circuit. ON estable indica que es pot
+  estimar un tall. Després d'un retorn es torna a comprovar la regularitat.
+  Amb senyal esporàdic es poden perdre talls reals, fins i tot llargs.
 - QA Espera OFF segons (30 s per defecte, es conserva el valor anterior) compta des
   del mateix últim anunci. Només un tall llarg actualitza els indicadors dels llums,
   permet apagar l'altre circuit de nit i habilita l'escena en tornar el corrent.
