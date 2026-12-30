@@ -7,6 +7,23 @@ using namespace esphome::fastcon;
 int main() {
   {
     GattWatch w;
+    CircuitPresence c;
+    auto tick=[&](uint32_t t){ c.link_tick(w.powered(),t,30000); };
+    tick(0); assert(c.state==-1);
+    w.offer(0,123,0,1); tick(2); assert(c.state==1 && c.publish && !c.scene);
+    w.up=w.owned=true; w.returned=false; tick(100); assert(!c.publish);
+    w.lost(200); tick(200); assert(c.state==0 && c.publish);
+    w.offer(3,456,0,10200); tick(10200); assert(c.state==1 && c.publish && !c.scene);
+    w.owned=true; w.lost(30200); tick(30200); assert(c.state==1 && !c.publish && !c.scene);
+    w.offer(1,234,0,35000); tick(35000); assert(!c.publish && !c.scene);
+    w.owned=w.up=true; w.returned=false; tick(49000); assert(!c.publish && !c.scene);
+    w.lost(50000); tick(50000); assert(c.state==0);
+    tick(80000); assert(c.scene);
+    w.offer(0,123,0,90000); tick(90000); assert(c.state==1 && c.scene && c.publish);
+    w.owned=w.up=true; w.returned=false; tick(125000); assert(!c.scene && !c.publish);
+  }
+  {
+    GattWatch w;
     uint8_t name[]={6,9,'M','E','S','H','_'}, proxy[]={3,3,0x28,0x18}, other[]={3,3,0x27,0x18};
     assert(w.mesh(name,sizeof(name)) && w.mesh(proxy,sizeof(proxy)));
     assert(!w.mesh(name,6) && !w.mesh(other,sizeof(other)));

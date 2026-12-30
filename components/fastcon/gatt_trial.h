@@ -10,6 +10,7 @@ struct GattWatch {
   bool pending=false, owned=false, up=false, failed=false;
   unsigned slot=1, attempts=0, avoid=4;
   bool returned=false;
+  bool powered() const { return up || returned; }
   static bool mesh(const uint8_t *p, unsigned n) {
     while(n) {
       unsigned len=*p++;
@@ -25,7 +26,8 @@ struct GattWatch {
   }
   void offer(unsigned index,uint64_t air,uint8_t kind,uint32_t now) {
     if(up || !air || kind>1 || index>=4) return;
-    if(failed) returned=true;
+    // Only loss of an established link can clear this evidence.
+    returned=true;
     if(owned) return;
     if(pending && now-seen<1200 && (index==avoid || (slot==1 && avoid!=1))) return;
     slot=index; address=air; type=kind; seen=now; pending=true;
@@ -40,8 +42,9 @@ struct GattWatch {
   }
   std::string report() const {
     if(up) return actual ? "GATT ON - " + std::to_string(actual*10) + " ms" : "GATT ON";
+    if(returned) return owned ? "MESH ON - connectant GATT #" + std::to_string(attempts)
+                              : "MESH ON - esperant GATT";
     if(owned) return "Connectant #" + std::to_string(attempts);
-    if(returned && failed) return "Retorn detectat - esperant GATT";
     return failed ? "Sense enllac - reintent amb anunci" : "Esperant anunci";
   }
 };
