@@ -16,7 +16,6 @@ display:
     dc_pin: 2
     reset_pin: 4
     invert_colors: false
-    rotation: 90
     auto_clear_enabled: false
     update_interval: never
 touchscreen:
