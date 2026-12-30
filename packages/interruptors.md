@@ -9,7 +9,12 @@ Wi-Fi i l'API de Home Assistant. El comandament manual funciona sense activar la
 2. Activa QA BLE Experimental. Prem QA BLE Luz 1 i segueix QA BLE Prova.
    Mantén els dos circuits alimentats 60 s. Quan ho indiqui, talla Luz 1 en 15 s
    i deixa-la sense corrent fins al missatge d'encesa. Torna a encendre-la.
-3. Espera el resultat. Repeteix amb QA BLE Luz 2. Evita ordres de llum durant el calibratge.
+3. Espera els 45 s complets després del missatge d'encesa. La prova conserva
+   fins a quatre adreces vistes als dos trams inicials, absents durant el tall i
+   rebudes almenys dues vegades en tornar. Exclou les de l'altre circuit.
+   Si hi ha més de quatre candidates, es manté el calibratge anterior.
+   Les adreces són indicis, no identitats verificades. Per aprofitar la detecció
+   conjunta cal repetir el calibratge anterior d'una sola adreça. Repeteix amb QA BLE Luz 2. Evita ordres de llum durant el calibratge.
    Un intent fallit conserva la selecció anterior. Desactivar Experimental cancel·la l'intent.
 4. Desactiva Experimental i activa QA BLE Monitor. Comprova els sensors QA Alimentacio Luz 1 i 2.
    Deixa l'ESP connectat almenys dos minuts perquè pugui desar les preferències a la flash.
@@ -32,9 +37,10 @@ Wi-Fi i l'API de Home Assistant. El comandament manual funciona sense activar la
 ## Detecció i escenes
 
 - QA Deteccio OFF segons (5 s, ajustable entre 2 i 20) estima l'apagada a partir
-  de l'últim anunci només després de 60 s de recepció regular (cap interval superior
-  a la meitat del llindar) i amb trànsit BLE de fons posterior. El primer anunci
-  indica ON. Després de cada retorn es torna a comprovar la regularitat.
+  de l'últim anunci només després de 60 s de recepció regular (intervals com a màxim de 4,5 s o la meitat del llindar si és més gran) i amb trànsit BLE de fons posterior. El primer anunci
+  indica ON. Es combina el trànsit de totes les adreces del circuit.
+  El temps OFF ràpid és el màxim entre el valor configurat i el doble de la
+  separació més gran observada durant la ratxa estable. QA BLE Senyal el mostra en ms. Després de cada retorn es torna a comprovar la regularitat.
 - QA OFF irregular segons (90 s, configurable de 60 a 300) substitueix el llindar
   ràpid si el circuit no té una cadència estable. El diagnòstic mostra el temps
   des de l'últim anunci i el llindar. Per inferir OFF cal trànsit BLE posterior
@@ -54,6 +60,6 @@ Wi-Fi i l'API de Home Assistant. El comandament manual funciona sense activar la
 - QA Hora de prova simula l'hora per als horaris durant 30 minuts.
 
 La presència BLE és una estimació. Un emissor poc freqüent, una adreça canviant o un
-calibratge equivocat poden produir falsos OFF. La finestra de recepció és de 160 ms
-cada 320 ms. Comprova l'historial amb QA Horaris desactivat abans d'automatitzar.
+calibratge equivocat poden produir falsos OFF. La finestra de recepció és de 80 ms
+cada 120 ms. Comprova l'historial amb QA Horaris desactivat abans d'automatitzar.
 No facis servir aquests sensors com a indicadors de seguretat.

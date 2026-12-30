@@ -1,5 +1,6 @@
 #pragma once
 #include <cstdint>
+#include <array>
 
 namespace esphome::fastcon {
 enum class PowerAction { NONE, OTHER_OFF, WARM, RIGHT, LEFT };
@@ -15,11 +16,30 @@ inline PowerAction schedule(int minute, int night, int morning, int day, bool up
 
 // An outage has two independent milestones. Only a sustained outage
 // changes light projections or permits a scene on the next advertisement.
+using Beacons = std::array<uint64_t,4>;
+inline bool matches(uint64_t a, uint64_t primary, const Beacons &extra) {
+  if (!a || !primary) return false;
+  if (a == primary) return true;
+  if (extra[0] == primary)
+    for (auto item : extra) if (item == a) return true;
+  return false;
+}
+inline unsigned candidates(const uint64_t *addr, const uint8_t *flags, int size,
+                           uint64_t other, const Beacons &excluded, Beacons &out) {
+  unsigned n = 0;
+  for (int i=0; i<size; ++i) {
+    if (!addr[i] || flags[i]!=27 || matches(addr[i],other,excluded)) continue;
+    if (n == out.size()) return n+1;
+    out[n++]=addr[i];
+  }
+  return n;
+}
 struct CircuitPresence {
   int state = -1;
   uint32_t last = 0, return_gap = 0;
   bool received = false, fresh = false, qualified = false;
   uint32_t start = 0, largest = 0, limit = 0;
+  uint32_t peak = 0;
   bool ready = false, irregular = false;
   bool publish = false, scene = false;
   void reset(uint32_t) { *this = {}; }
@@ -30,9 +50,13 @@ struct CircuitPresence {
     last = now;
     fresh = received = true;
   }
+  uint32_t threshold() const {
+    return peak * 2 > limit ? peak * 2 : limit;
+  }
   void tick(uint32_t now, uint32_t detect, uint32_t hold, bool background, uint32_t slow = 90000) {
     publish = scene = false;
     if (limit != detect) {
+      peak = 0;
       limit = detect;
       start = last;
       ready = irregular = false;
@@ -40,11 +64,13 @@ struct CircuitPresence {
     }
     if (fresh) {
       // A sparse transmitter must never oscillate OFF/ON on each packet.
-      if (state == 0 || largest > detect / 2) {
+      if (state == 0 || (largest > detect / 2 && largest > 4500)) {
+        peak = 0;
         irregular = state != 0;
         ready = false;
         start = last;
       }
+      else if (largest > peak) peak = largest;
       largest = 0;
       if (last - start >= 60000) {
         ready = true;
@@ -66,7 +92,7 @@ struct CircuitPresence {
     }
     if (!background) return;
     const uint32_t gap = now - last;
-    if (state == 1 && gap >= detect) {
+    if (state == 1 && gap >= threshold()) {
       ready = false;
       state = 0;
       publish = true;
@@ -84,9 +110,9 @@ struct CircuitMonitor {
     for (auto &l : line) l.reset(now);
     traffic = false;
   }
-  void receive(uint64_t a, uint64_t left, uint64_t right, uint32_t now) {
-    if (a && a == left) line[0].seen(now);
-    else if (a && a == right) line[1].seen(now);
+  void receive(uint64_t a, uint64_t left, uint64_t right, uint32_t now, const Beacons &a1 = {}, const Beacons &a2 = {}) {
+    if (matches(a,left,a1)) line[0].seen(now);
+    else if (matches(a,right,a2)) line[1].seen(now);
     else { last_other = now; traffic = true; }
   }
   bool background(uint32_t now, uint32_t after) {

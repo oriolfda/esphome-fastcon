@@ -15,6 +15,30 @@ int main() {
     assert(rule(true,false,false)==(dawn?A::NONE:A::WARM));
   }
   assert(schedule(20,300,360,480,true,true,true)==A::NONE);
+  {
+    uint64_t devices[]={11,12,13,14,21,22,23,24,25};
+    uint8_t flags[]={27,27,27,27,27,27,7,11,27};
+    Beacons b{}, other{21,22};
+    assert(candidates(devices,flags,8,21,other,b)==4);
+    assert(candidates(devices,flags,9,21,other,b)==5);
+    assert(!matches(12,99,b) && matches(99,99,b));
+    CircuitMonitor c;
+    auto &left=c.line[0];
+    for(unsigned i=0;i<=20;i++){
+      c.receive(b[i%4],11,21,i*3000,b,other);
+      left.tick(i*3000,5000,30000,true);
+      assert(left.state==1 && !left.scene && c.line[1].state==-1);
+    }
+    assert(left.ready && left.threshold()==6000);
+    c.receive(22,11,21,65000,b,other);
+    left.tick(65000,5000,30000,c.background(65000,left.last));
+    assert(!left.publish);
+    left.tick(66000,5000,30000,c.background(66000,left.last));
+    assert(left.publish && !left.scene && left.state==0);
+    c.receive(14,11,21,70000,b,other);
+    left.tick(70000,5000,30000,true);
+    assert(left.publish && !left.scene && left.state==1);
+  }
   CircuitMonitor m;
   m.reset(0);
   auto &l=m.line[0];
