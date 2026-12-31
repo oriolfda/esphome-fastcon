@@ -6,6 +6,10 @@ substitutions:
 # Optional QA probe. Merge into an existing esp32_ble_tracker.
 # Press once per 30 s sample. Device numbers last until reboot.
 globals:
+  - id: fc_gatt_hints
+    type: 'std::array<uint64_t, 2>'
+    restore_value: true
+    initial_value: 'std::array<uint64_t, 2>{}'
   - id: fc_scene_tx
     type: uint32_t
     initial_value: '0'
@@ -930,7 +934,7 @@ interval:
           const uint32_t now = millis();
           auto &m = id(fastcon_controller).power;
           static esphome::fastcon::GattTurns turns;
-          bool eligible[2]{};
+          bool eligible[2]{}, fallback[2]{};
           bool busy = false;
           for(int i=0;i<2;i++){
             auto &w = id(fastcon_controller).watches[i];
@@ -948,8 +952,13 @@ interval:
               continue;
             }
             if(!w.owned){
-              eligible[i] = !busy && free_client && w.can_start(now, m.line[i].state<0) &&
+              const bool allowed = !busy && free_client &&
                 !(id(fc_auto).state && (m.line[i].qualified || now-id(fc_scene_tx)<1100));
+              eligible[i] = allowed && w.can_start(now, m.line[i].state<0);
+              fallback[i] = allowed && !w.powered() && m.line[i].state<0 && now>=5000 &&
+                (!w.attempts || now-w.since>=5000) && w.cursor<9 &&
+                !id(fc_trial_phase) && !id(fc_probe_active) && !id(fastcon_controller).trial.active() &&
+                (i ? id(fc_source_2).active_index().value_or(0) : id(fc_source_1).active_index().value_or(0))==0;
               continue;
             }
             if(!client->connected()){
@@ -959,7 +968,9 @@ interval:
               } else if(!w.up && now-w.since>30000) client->disconnect();
               continue;
             }
-            if(!w.up){ ESP_LOGI("fc.power","I%d GATT OK",i+1); w.up=true; w.returned=false; w.since=now; }
+            if(!w.up){ ESP_LOGI("fc.power","I%d GATT OK",i+1); w.up=true; w.returned=false; w.since=now;
+              if(id(fc_gatt_hints)[i]!=w.hint()) id(fc_gatt_hints)[i]=w.hint();
+            }
             if(now-w.checked<1000) continue;
             w.checked=now;
             esp_ble_conn_update_params_t params{};
@@ -977,15 +988,18 @@ interval:
             }
           }
           auto &watches = id(fastcon_controller).watches;
+          const bool use_direct = !eligible[0] && !eligible[1];
+          if(use_direct) { eligible[0]=fallback[0]; eligible[1]=fallback[1]; }
           const int chosen = turns.pick(now, eligible[0], eligible[1], !watches[0].up && !watches[1].up);
           if(chosen >= 0) {
             auto *client = chosen ? id(fc_gatt_r) : id(fc_gatt);
             auto &w = watches[chosen];
+            if(use_direct && !w.prepare(now,id(fc_gatt_hints)[chosen],m.mac.sets[chosen],m.mac.sets[1-chosen])) return;
             client->set_address(w.address);
             client->set_remote_addr_type(static_cast<esp_ble_addr_type_t>(w.type));
             w.target=m.mac.sets[chosen][w.slot];
             w.begin_attempt(now);
-            ESP_LOGI("fc.power","I%d GATT inici %c%u, intent %u (%s)",chosen+1,chosen?'R':'L',w.slot+1,w.attempts,w.returned?"Mesh":"MAC inicial");
+            ESP_LOGI("fc.power","I%d GATT inici %c%u, intent %u (%s)",chosen+1,chosen?'R':'L',w.slot+1,w.attempts,w.direct?(w.cursor==1?"GATT desat":"MAC configurada"):(w.returned?"Mesh":"MAC inicial"));
             client->connect();
           }
           if (!link.active()) return;
@@ -1039,7 +1053,8 @@ interval:
                 std::string status="Sense anuncis del circuit";
                 if(watch.address) {
                   status=std::string(i?"R":"L")+std::to_string(watch.slot+1);
-                  status+=watch.owned?" connectant":watch.startup_tries>=3?" sense enllac":" esperant GATT";
+                  if(watch.direct) status+=watch.cursor==1?" desada":" directa";
+                  status+=watch.owned?" connectant":(watch.direct ? watch.cursor>=9 : watch.startup_tries>=3)?" sense enllac":" esperant GATT";
                   status+=" ("+std::to_string(watch.attempts)+")";
                 }
                 reason(i,status);

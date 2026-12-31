@@ -6,6 +6,34 @@
 using namespace esphome::fastcon;
 int main() {
   {
+    Beacons own{1,2,3,4}, peer{5,6,7,8};
+    GattWatch w;
+    assert(!w.prepare(4000,0,own,peer));
+    assert(w.prepare(6000,0,own,peer) && w.slot==1 && w.address==MacProbe::reverse6(2));
+    w.begin_attempt(6000);
+    assert(!w.powered() && !w.hint());
+    w.type=1; w.up=true;
+    const auto saved=w.hint();
+    GattWatch reboot;
+    assert(reboot.prepare(6000,saved,own,peer));
+    assert(reboot.address==w.address && reboot.type==1 && !reboot.powered());
+    reboot.begin_attempt(6000); reboot.lost(7000);
+    assert(!reboot.prepare(8000,saved,own,peer));
+    assert(reboot.prepare(12000,saved,own,peer) && reboot.slot==2);
+    reboot.offer(0,1,0,13000,true);
+    assert(!reboot.direct && reboot.powered() && reboot.ready(13000));
+    GattWatch stale;
+    assert(stale.prepare(6000,saved,peer,own) && stale.address!=w.address);
+    GattWatch silent;
+    for(unsigned n=0;n<8;n++) {
+      auto now=6000+n*10000;
+      assert(silent.prepare(now,0,own,peer) && silent.type==n/4);
+      silent.begin_attempt(now); silent.lost(now+500);
+      assert(!silent.powered());
+    }
+    assert(!silent.prepare(100000,0,own,peer));
+  }
+  {
     GattWatch w;
     assert(!w.can_start(10000,true));
     w.offer(1,22,1,100,false);

@@ -1,5 +1,6 @@
 #pragma once
 #include <cstdint>
+#include "circuit_presence.h"
 #include <string>
 namespace esphome::fastcon {
 struct GattWatch {
@@ -11,6 +12,37 @@ struct GattWatch {
   unsigned slot=1, attempts=0, avoid=4;
   bool returned=false;
   unsigned startup_tries=0;
+  // A hint is never evidence of power. Only persist after GATT connects.
+  unsigned cursor=0;
+  bool direct=false;
+  uint64_t hint() const {
+    return up ? address | (uint64_t(type)<<48) | (uint64_t(slot)<<49) : 0;
+  }
+  bool prepare(uint32_t now, uint64_t saved, const Beacons &own, const Beacons &peer) {
+    if (owned || powered() || now<5000 || (attempts && now-since<5000)) return false;
+    const unsigned idx=unsigned(saved>>49);
+    const uint64_t air=saved & 0xffffffffffffULL;
+    const unsigned kind=(saved>>48)&1;
+    const bool valid=air && idx<4 && (own[idx]==air || MacProbe::reverse6(own[idx])==air);
+    // Magik Home lists addresses in reverse air order on this installation.
+    // Prefer the learned convention and address type, then try the other type.
+    while(cursor<9) {
+      const unsigned n=cursor++;
+      if(!n && !valid) continue;
+      const unsigned j=n ? (n%4) : idx;
+      const uint64_t candidate=n ? (valid && own[idx]==air ? own[j] : MacProbe::reverse6(own[j])) : air;
+      const unsigned k=n ? ((valid ? kind : 0u) ^ unsigned(n>4)) : kind;
+      if(!candidate || (n && valid && candidate==air && k==kind)) continue;
+      bool ambiguous=false;
+      for(auto other:peer)
+        if(other==candidate || MacProbe::reverse6(other)==candidate) ambiguous=true;
+      if(ambiguous) continue;
+      address=candidate; slot=j; type=k; direct=true;
+      pending=false; startup_tries=3;
+      return true;
+    }
+    return false;
+  }
   // Reuse only an address and address type actually observed this boot.
   bool can_start(uint32_t now, bool unknown) {
     if (owned || up) return false;
@@ -45,7 +77,7 @@ struct GattWatch {
     if(mesh_packet) returned=true;
     if(owned) return;
     if(pending && now-seen<1200 && (index==avoid || (slot==1 && avoid!=1))) return;
-    startup_tries=0;
+    direct=false; startup_tries=0;
     slot=index; address=air; type=kind; seen=now; pending=true;
   }
   bool ready(uint32_t now) const {

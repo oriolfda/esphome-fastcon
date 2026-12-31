@@ -171,3 +171,19 @@ Activa QA Horaris i QA BLE Monitor amb les fonts en Auto BLE. QA Horaris Luz 1 i
 
 ### Reintents del matí
 Després de regular R2 (o L2 com a alternativa), s’apaguen els altres membres del circuit als 300 ms. Es repeteixen els OFF individuals 650 i 1300 ms després si continuen en OFF lògic, la bombeta seleccionada segueix en ON i el circuit té alimentació. Cada passada ajorna els nous intents GATT 1,1 s. No hi ha confirmació física de recepció.
+
+## Arrencada sense anuncis
+
+Amb Auto BLE, monitor i GATT permanent, cada circuit pendent pot iniciar
+una connexió directa al cap de cinc segons. Els anuncis recents tenen prioritat.
+El controlador desa per circuit la darrera adreça GATT connectada, el tipus
+i la posició. En reiniciar comprova que encara correspongui a la llista MAC.
+El primer cop no hi ha dades desades. Sense historial es prova la MAC de
+Magik Home en ordre invers, primer amb tipus públic i després aleatori.
+L'ordre de prova és 2, 3, 4, 1 per circuit, amb una pausa de cinc segons
+després de cada fallada. S'ometen duplicats i adreces ambigües entre circuits.
+
+Una connexió directa necessita una bombeta connectable. Una adreça desada
+no acredita alimentació. Sense connexió ni anunci Mesh el sensor queda
+desconegut. Un anunci posterior pot reactivar la detecció normal.
+A QA Horaris, «desada» indica l'últim enllaç i «directa» una MAC configurada.
