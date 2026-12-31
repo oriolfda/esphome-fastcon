@@ -922,6 +922,8 @@ interval:
           auto &link = id(fastcon_controller).link_test;
           const uint32_t now = millis();
           auto &m = id(fastcon_controller).power;
+          static esphome::fastcon::GattTurns turns;
+          bool eligible[2]{};
           bool busy = false;
           for(int i=0;i<2;i++){
             auto &w = id(fastcon_controller).watches[i];
@@ -939,24 +941,18 @@ interval:
               continue;
             }
             if(!w.owned){
-              if(!busy && free_client && w.ready(now) && !(id(fc_auto).state && (m.line[i].qualified || now-id(fc_scene_tx)<1100))){
-                client->set_address(w.address);
-                client->set_remote_addr_type(static_cast<esp_ble_addr_type_t>(w.type));
-                w.target=m.mac.sets[i][w.slot];
-                w.pending=false; ++w.attempts;
-                w.owned=busy=true;
-                w.since=now;
-                client->connect();
-              }
+              eligible[i] = !busy && free_client && w.ready(now) &&
+                !(id(fc_auto).state && (m.line[i].qualified || now-id(fc_scene_tx)<1100));
               continue;
             }
             if(!client->connected()){
               if(free_client && (w.up || now-w.since>500)){
+                ESP_LOGI("fc.power","I%d GATT %s",i+1,w.up ? "perdut" : "intent fallit");
                 w.lost(now);
               } else if(!w.up && now-w.since>30000) client->disconnect();
               continue;
             }
-            if(!w.up){ w.up=true; w.returned=false; w.since=now; }
+            if(!w.up){ ESP_LOGI("fc.power","I%d GATT OK",i+1); w.up=true; w.returned=false; w.since=now; }
             if(now-w.checked<1000) continue;
             w.checked=now;
             esp_ble_conn_update_params_t params{};
@@ -972,6 +968,20 @@ interval:
               params.timeout=desired;
               if(w.actual!=desired) esp_ble_gap_update_conn_params(&params);
             }
+          }
+          auto &watches = id(fastcon_controller).watches;
+          const int chosen = turns.pick(now, eligible[0], eligible[1], !watches[0].up && !watches[1].up);
+          if(chosen >= 0) {
+            auto *client = chosen ? id(fc_gatt_r) : id(fc_gatt);
+            auto &w = watches[chosen];
+            client->set_address(w.address);
+            client->set_remote_addr_type(static_cast<esp_ble_addr_type_t>(w.type));
+            w.target=m.mac.sets[chosen][w.slot];
+            w.pending=false; ++w.attempts;
+            w.owned=true;
+            w.since=now;
+            ESP_LOGI("fc.power","I%d GATT inici, intent %u",chosen+1,w.attempts);
+            client->connect();
           }
           if (!link.active()) return;
           const bool idle = id(fc_gatt).state()==esphome::esp32_ble_tracker::ClientState::IDLE;
@@ -1022,6 +1032,8 @@ interval:
             } else line.tick(now, detect, uint32_t(id(fc_timeout).state * 1000), m.background(now, line.last), uint32_t(id(fc_slow).state * 1000));
             const bool on = line.state == 1;
             if (line.publish) {
+              ESP_LOGI("fc.power","I%d %s (%s)",i+1,on?"ON":"OFF",
+                id(fc_dual).state ? id(fastcon_controller).watches[i].report().c_str() : "BLE");
               if (i == 0) id(fc_supply_1).publish_state(on);
               else id(fc_supply_2).publish_state(on);
             }

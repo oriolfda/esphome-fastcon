@@ -6,6 +6,32 @@
 using namespace esphome::fastcon;
 int main() {
   {
+    GattTurns turns;
+    assert(turns.pick(0,true,false,true)==-1);
+    assert(turns.pick(100,true,true,true)==0);
+    assert(turns.pick(200,false,false,false)==-1);
+    assert(turns.pick(300,true,true,true)==1);
+    assert(turns.pick(400,true,true,true)==0);
+    assert(turns.pick(500,false,true,false)==1);
+    assert(turns.pick(0xfffffff0u,true,false,true)==-1);
+    assert(turns.pick(584,true,false,true)==0);
+    GattWatch left, right;
+    CircuitPresence i1, i2;
+    left.offer(1,11,0,100);
+    left.owned=true;
+    right.offer(1,22,0,200);
+    i2.link_tick(right.powered(),200,30000);
+    assert(i2.publish && i2.state==1);
+    left.up=true;
+    i1.link_tick(left.powered(),300,30000);
+    i2.link_tick(right.powered(),300,30000);
+    assert(i1.state==1 && i2.state==1 && !i2.publish);
+    left.lost(400);
+    i1.link_tick(left.powered(),400,30000);
+    i2.link_tick(right.powered(),400,30000);
+    assert(i1.state==0 && i2.state==1 && !i2.publish);
+  }
+  {
     CircuitPresence c;
     c.link_tick(true,0,30000); assert(!c.schedule_due());
     c.link_tick(false,100,30000); assert(c.schedule_due());

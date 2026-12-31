@@ -48,6 +48,24 @@ struct GattWatch {
     return failed ? "Sense enllac - reintent amb anunci" : "Esperant anunci";
   }
 };
+// Serialize connection attempts, but give both circuits a chance to
+// advertise before the first connect can interrupt scanning.
+struct GattTurns {
+  int next = 0;
+  bool waiting = false;
+  uint32_t started = 0;
+  int pick(uint32_t now, bool left, bool right, bool both_dark) {
+    if (!left && !right) { waiting = false; return -1; }
+    if (both_dark && left != right) {
+      if (!waiting) { waiting = true; started = now; }
+      if (now - started < 600) return -1;
+    }
+    waiting = false;
+    const int chosen = left && right ? next : (right ? 1 : 0);
+    next = 1 - chosen;
+    return chosen;
+  }
+};
 struct GattTrial {
   enum Stage { REST, LISTEN, FOUND, OPENING, LINK };
   Stage stage=REST;
