@@ -139,6 +139,18 @@ globals:
     type: bool
     initial_value: 'false'
 script:
+  - id: scenes_off
+    then:
+      - homeassistant.action:
+          action: light.turn_off
+          data:
+            entity_id: light.${cc_prefix}llum
+          on_success:
+            - lambda: |-
+                id(active_scene_slot) = 0;
+                id(colors_pending) = true;
+          on_error:
+            - logger.log: "No s'han pogut apagar els llums"
   - id: sync_detail
     parameters:
       status: string
@@ -417,7 +429,7 @@ lvgl:
             pressed:
               bg_color: 0xB44A50
             widgets:
-              - label: {align: CENTER, text: "Apaga tots", text_color: 0xFFFFFF}
+              - label: {align: CENTER, text: "APAGA", text_font: montserrat_20, text_color: 0xFFFFFF}
             on_click:
               - if:
                   condition:
@@ -426,13 +438,4 @@ lvgl:
                           state_subscription_only: true
                       - lambda: 'return !id(wake_touch) && id(backlight).remote_values.is_on();'
                   then:
-                    - homeassistant.action:
-                        action: light.turn_off
-                        data:
-                          entity_id: light.${cc_prefix}llum
-                        on_success:
-                          - lambda: |-
-                              id(active_scene_slot) = 0;
-                              id(colors_pending) = true;
-                        on_error:
-                          - logger.log: "No s'han pogut apagar els llums"
+                    - script.execute: scenes_off
