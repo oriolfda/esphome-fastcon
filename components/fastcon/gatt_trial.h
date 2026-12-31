@@ -10,6 +10,19 @@ struct GattWatch {
   bool pending=false, owned=false, up=false, failed=false;
   unsigned slot=1, attempts=0, avoid=4;
   bool returned=false;
+  unsigned startup_tries=0;
+  // Reuse only an address and address type actually observed this boot.
+  bool can_start(uint32_t now, bool unknown) {
+    if (owned || up) return false;
+    if (ready(now)) return true;
+    if (!unknown || returned || !address || startup_tries>=3) return false;
+    if (now-seen>=180000) { startup_tries=3; pending=false; return false; }
+    return startup_tries==0 || now-since >= (startup_tries==1 ? 10000u : 30000u);
+  }
+  void begin_attempt(uint32_t now) {
+    if (!returned && startup_tries<3) ++startup_tries;
+    pending=false; ++attempts; owned=true; since=now;
+  }
   bool powered() const { return up || returned; }
   static bool mesh(const uint8_t *p, unsigned n) {
     while(n) {
@@ -32,13 +45,14 @@ struct GattWatch {
     if(mesh_packet) returned=true;
     if(owned) return;
     if(pending && now-seen<1200 && (index==avoid || (slot==1 && avoid!=1))) return;
+    startup_tries=0;
     slot=index; address=air; type=kind; seen=now; pending=true;
   }
   bool ready(uint32_t now) const {
     return pending && now-seen<1500 && (slot!=avoid || now-since>=2500);
   }
   void lost(uint32_t now) {
-    if(up){ returned=false; attempts=0; avoid=4; }
+    if(up){ startup_tries=3; returned=false; attempts=0; avoid=4; }
     else avoid=slot;
     up=owned=pending=false; failed=true; actual=requested=0; since=now;
   }

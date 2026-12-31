@@ -6,6 +6,28 @@
 using namespace esphome::fastcon;
 int main() {
   {
+    GattWatch w;
+    assert(!w.can_start(10000,true));
+    w.offer(1,22,1,100,false);
+    assert(!w.can_start(31000,false));
+    assert(w.can_start(31000,true)); // peer held the radio
+    w.begin_attempt(31000);
+    assert(!w.can_start(32000,true) && !w.powered());
+    w.lost(32000);
+    assert(!w.can_start(41999,true) && w.can_start(42000,true));
+    w.begin_attempt(42000);
+    w.lost(43000);
+    assert(!w.can_start(72999,true) && w.can_start(73000,true));
+    w.begin_attempt(73000);
+    w.lost(74000);
+    assert(!w.can_start(110000,true) && !w.powered());
+    w.offer(2,23,0,111000,false);
+    assert(w.can_start(111001,true) && w.address==23 && w.type==0);
+    assert(!w.can_start(291000,true));
+    w.offer(1,22,1,292000,true);
+    assert(w.powered() && w.can_start(292001,false));
+  }
+  {
     CircuitPresence left, right;
     left.link_tick(true,100,30000);
     right.link_tick(false,100,30000);
