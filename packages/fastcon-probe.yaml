@@ -1,4 +1,6 @@
 substitutions:
+  fastcon_lights_device: fc_lights
+  fastcon_groups_device: fc_groups
   fastcon_hide_tools: "true"
 
 # Optional QA probe. Merge into an existing esp32_ble_tracker.
@@ -387,6 +389,13 @@ text_sensor:
     update_interval: never
 
 esphome:
+  devices:
+    - id: fc_lights
+      name: "FastCon QA Llums"
+      relation: child
+    - id: fc_groups
+      name: "FastCon QA Grups"
+      relation: child
   on_boot:
     - priority: -100
       then:

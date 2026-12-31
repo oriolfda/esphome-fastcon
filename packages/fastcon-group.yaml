@@ -6,6 +6,7 @@ defaults:
 light:
   - platform: fastcon
     name: ${label}
+    device_id: ${fastcon_groups_device | default('')}
     id: ${target}_light_state
     output_id: ${target}_out
     group_id: ${address}

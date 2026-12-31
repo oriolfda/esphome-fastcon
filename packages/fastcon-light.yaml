@@ -4,6 +4,7 @@ substitutions:
 light:
   - platform: fastcon
     name: ${label}
+    device_id: ${fastcon_lights_device | default('')}
     id: ${target}_light_state
     output_id: ${target}_out
     light_id: ${address}

@@ -1,6 +1,10 @@
 ## Vista diària de fastcon-qa
 
-A Controls hi ha els llums i els grups. A Sensors hi ha les dues
+El paquet de detecció declara dos dispositius fills, FastCon QA Llums
+i FastCon QA Grups. Els controls de cada tipus apareixen a la seva fitxa.
+El node principal conserva els ajustos i els identificadors de xarxa.
+Després de l’OTA comprova les entitats de llum i les automatitzacions
+que seleccionen un dispositiu sencer. A Sensors hi ha les dues
 alimentacions. A Configuració hi ha QA Horaris, les hores, les brillantors, les
 fonts d’alimentació, les MAC, Usar MAC, BLE Monitor i GATT Permanent.
 A Diagnòstic es pot consultar el darrer resultat dels horaris de cada circuit.
