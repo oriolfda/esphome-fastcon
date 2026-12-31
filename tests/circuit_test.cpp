@@ -10,17 +10,21 @@ int main() {
     left.link_tick(true,100,30000);
     right.link_tick(false,100,30000);
     assert(left.state==1 && right.state==-1);
-    assert(!GattWatch::accept(false,true,false));
     GattWatch r;
-    if (GattWatch::accept(false,right.state<0,true)) r.offer(1,22,0,200);
+    r.offer(1,22,0,200,false);
+    assert(r.ready(200) && !r.powered());
     right.link_tick(r.powered(),200,30000);
-    assert(right.state==1 && right.publish && !right.schedule_due() && r.ready(200));
-    assert(!GattWatch::accept(false,false,true));
-    assert(GattWatch::accept(true,false,false));
+    assert(right.state==-1 && !right.publish);
+    r.lost(300);
+    assert(!r.powered());
+    r.offer(2,23,0,400,false);
+    assert(r.ready(400));
     r.up=true;
+    right.link_tick(r.powered(),500,30000);
+    assert(right.state==1 && right.publish && !right.schedule_due());
     r.lost(5000);
     right.link_tick(r.powered(),5000,30000);
-    assert(right.state==0 && right.publish && !GattWatch::accept(false,right.state<0,true));
+    assert(right.state==0 && right.publish);
   }
   {
     GattTurns turns;

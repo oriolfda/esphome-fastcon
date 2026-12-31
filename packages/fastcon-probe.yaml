@@ -106,14 +106,12 @@ esp32_ble_tracker:
                   unsigned a=s.adv_data_len, b=s.scan_rsp_len;
                   const bool proxy = a+b<=sizeof(s.ble_adv) &&
                     (GattWatch::mesh(s.ble_adv,a) || GattWatch::mesh(s.ble_adv+a,b));
-                  const bool connectable = s.ble_evt_type == ESP_BLE_EVT_CONN_ADV;
                   auto &watch = id(fastcon_controller).watches[i];
-                  if(GattWatch::accept(proxy,m.line[i].state<0 || watch.returned,connectable)) {
+                  if(proxy || (m.line[i].state<0 && !watch.returned)) {
                     const bool first = !watch.powered();
-                    watch.offer(j,air,uint8_t(s.ble_addr_type),millis());
+                    watch.offer(j,air,uint8_t(s.ble_addr_type),millis(),proxy);
                     if(first && watch.powered())
-                      ESP_LOGI("fc.power","I%d %c%u ON per %s",i+1,i?'R':'L',j+1,
-                               proxy?"Mesh":"MAC connectable inicial");
+                      ESP_LOGI("fc.power","I%d %c%u ON per Mesh",i+1,i?'R':'L',j+1);
                   }
                 }
               auto &link = id(fastcon_controller).link_test;
@@ -989,7 +987,7 @@ interval:
             w.pending=false; ++w.attempts;
             w.owned=true;
             w.since=now;
-            ESP_LOGI("fc.power","I%d GATT inici, intent %u",chosen+1,w.attempts);
+            ESP_LOGI("fc.power","I%d GATT inici %c%u, intent %u (%s)",chosen+1,chosen?'R':'L',w.slot+1,w.attempts,w.returned?"Mesh":"MAC inicial");
             client->connect();
           }
           if (!link.active()) return;

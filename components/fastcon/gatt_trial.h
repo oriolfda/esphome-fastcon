@@ -26,13 +26,10 @@ struct GattWatch {
   }
   // Caller has already matched the advertiser against this circuit's MACs.
   // Some proxy advertisements omit the service and name until a power cycle.
-  static bool accept(bool mesh_packet, bool initial_or_retry, bool connectable) {
-    return mesh_packet || (initial_or_retry && connectable);
-  }
-  void offer(unsigned index,uint64_t air,uint8_t kind,uint32_t now) {
+  void offer(unsigned index,uint64_t air,uint8_t kind,uint32_t now,bool mesh_packet=true) {
     if(up || !air || kind>1 || index>=4) return;
-    // Only loss of an established link can clear this evidence.
-    returned=true;
+    // A MAC alone can nominate a connection, never assert power.
+    if(mesh_packet) returned=true;
     if(owned) return;
     if(pending && now-seen<1200 && (index==avoid || (slot==1 && avoid!=1))) return;
     slot=index; address=air; type=kind; seen=now; pending=true;
