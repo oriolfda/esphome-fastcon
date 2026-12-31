@@ -8,7 +8,7 @@ on_value:
       static bool initialized = false;
       static std::string previous;
       const bool valid = x.size() >= 19 && x[10] == 'T';
-      if (initialized && valid && previous != x.c_str()) {
+      if (id(scene_is_lighting)[${slot}-1] && initialized && valid && previous != x.c_str()) {
         id(active_scene_slot) = ${slot};
         id(colors_pending) = true;
       }

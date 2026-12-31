@@ -1,0 +1,29 @@
+platform: homeassistant
+id: scene_members_${slot}
+entity_id: scene.cc_ambient_${slot}
+attribute: entity_id
+internal: true
+on_value:
+  - lambda: |-
+      // HA sends the entity list as text. Unknown or mixed scenes are action-only.
+      const std::string members(x.c_str());
+      const std::string prefix = "light.${cc_prefix}";
+      const char *sep = " [](),'\"\t\r\n";
+      bool lighting = false;
+      size_t pos = members.find_first_not_of(sep);
+      while (pos != std::string::npos) {
+        auto end = members.find_first_of(sep, pos);
+        auto key = members.substr(pos, end - pos);
+        if (key.size() <= prefix.size() || key.compare(0, prefix.size(), prefix) != 0 ||
+            key.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789_", prefix.size()) != std::string::npos) {
+          lighting = false;
+          break;
+        }
+        lighting = true;
+        pos = members.find_first_not_of(sep, end);
+      }
+      id(scene_is_lighting)[${slot}-1] = lighting;
+      if (!lighting && id(active_scene_slot) == ${slot}) {
+        id(active_scene_slot) = 0;
+        id(colors_pending) = true;
+      }

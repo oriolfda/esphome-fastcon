@@ -34,7 +34,7 @@ button:
         then:
           - if:
               condition:
-                lambda: 'return id(active_scene_slot) == ${slot};'
+                lambda: 'return id(scene_is_lighting)[${slot}-1] && id(active_scene_slot) == ${slot};'
               then:
                 - script.execute: scenes_off
               else:
@@ -44,6 +44,7 @@ button:
                       entity_id: scene.cc_ambient_${slot}
                     on_success:
                       - lambda: |-
+                          if (!id(scene_is_lighting)[${slot}-1]) return;
                           id(active_scene_slot) = ${slot};
                           id(colors_pending) = true;
                     on_error:

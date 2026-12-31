@@ -32,6 +32,12 @@ sensor:
   - !include {file: brightness.yaml, vars: {key: llum}}
   - !include {file: brightness.yaml, vars: {key: luz_2}}
 text_sensor:
+  - !include {file: scene_members.yaml, vars: {slot: 1}}
+  - !include {file: scene_members.yaml, vars: {slot: 2}}
+  - !include {file: scene_members.yaml, vars: {slot: 3}}
+  - !include {file: scene_members.yaml, vars: {slot: 4}}
+  - !include {file: scene_members.yaml, vars: {slot: 5}}
+  - !include {file: scene_members.yaml, vars: {slot: 6}}
   - platform: homeassistant
     id: display_colors
     entity_id: sensor.${cc_prefix}colors_pantalla
@@ -126,6 +132,10 @@ switch:
     on_state:
       - lambda: 'id(colors_pending) = true;'
 globals:
+  - id: scene_is_lighting
+    type: 'std::array<bool, 6>'
+    initial_value: '{}'
+    restore_value: false
   - id: active_scene_slot
     type: int
     restore_value: false
