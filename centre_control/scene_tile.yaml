@@ -3,7 +3,7 @@ button:
   x: ${px}
   y: ${py}
   width: 98
-  height: 37
+  height: 56
   radius: 11
   pad_all: 0
   shadow_width: 0
@@ -17,7 +17,7 @@ button:
         align: CENTER
         text_align: CENTER
         long_mode: DOT
-        height: 33
+        height: 38
         text: "Ambient ${slot}"
         text_color: 0x8593A5
   on_click:

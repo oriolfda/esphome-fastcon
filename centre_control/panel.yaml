@@ -332,6 +332,10 @@ lvgl:
       - !include adjustments.yaml
   pages:
     - id: page_0
+      on_load:
+        - lvgl.widget.show: key_luz_1
+        - lvgl.widget.show: key_llum
+        - lvgl.widget.show: key_luz_2
       bg_color: 0x101A29
       widgets:
         - !include {file: tab.yaml, vars: {dest: page_0, caption: "Llums", px: 7, w: 68, shade: "0x116A69"}}
@@ -347,6 +351,10 @@ lvgl:
         - !include {file: tile.yaml, vars: {key: r3, caption: "R3", px: 163, py: 138, w: 72, h: 58}}
         - !include {file: tile.yaml, vars: {key: r4, caption: "R4", px: 241, py: 138, w: 72, h: 58}}
     - id: page_1
+      on_load:
+        - lvgl.widget.show: key_luz_1
+        - lvgl.widget.show: key_llum
+        - lvgl.widget.show: key_luz_2
       bg_color: 0x101A29
       widgets:
         - !include {file: tab.yaml, vars: {dest: page_0, caption: "Llums", px: 7, w: 68, shade: "0x1B293B"}}
@@ -362,6 +370,10 @@ lvgl:
         - !include {file: tile.yaml, vars: {key: e1, caption: "E1", px: 163, py: 138, w: 72, h: 58}}
         - !include {file: tile.yaml, vars: {key: e2, caption: "E2", px: 241, py: 138, w: 72, h: 58}}
     - id: page_2
+      on_load:
+        - lvgl.widget.show: key_luz_1
+        - lvgl.widget.show: key_llum
+        - lvgl.widget.show: key_luz_2
       bg_color: 0x101A29
       widgets:
         - !include {file: tab.yaml, vars: {dest: page_0, caption: "Llums", px: 7, w: 68, shade: "0x1B293B"}}
@@ -377,6 +389,10 @@ lvgl:
         - !include {file: tile.yaml, vars: {key: centro, caption: "Centre", px: 163, py: 138, w: 72, h: 58}}
         - !include {file: tile.yaml, vars: {key: esquinas, caption: "Cantons", px: 241, py: 138, w: 72, h: 58}}
     - id: page_3
+      on_load:
+        - lvgl.widget.hide: key_luz_1
+        - lvgl.widget.hide: key_llum
+        - lvgl.widget.hide: key_luz_2
       bg_color: 0x101A29
       widgets:
         - !include {file: tab.yaml, vars: {dest: page_0, caption: "Llums", px: 7, w: 68, shade: "0x1B293B"}}
@@ -386,14 +402,14 @@ lvgl:
         - !include {file: scene_tile.yaml, vars: {slot: 1, px: 7, py: 74}}
         - !include {file: scene_tile.yaml, vars: {slot: 2, px: 111, py: 74}}
         - !include {file: scene_tile.yaml, vars: {slot: 3, px: 215, py: 74}}
-        - !include {file: scene_tile.yaml, vars: {slot: 4, px: 7, py: 116}}
-        - !include {file: scene_tile.yaml, vars: {slot: 5, px: 111, py: 116}}
-        - !include {file: scene_tile.yaml, vars: {slot: 6, px: 215, py: 116}}
+        - !include {file: scene_tile.yaml, vars: {slot: 4, px: 7, py: 136}}
+        - !include {file: scene_tile.yaml, vars: {slot: 5, px: 111, py: 136}}
+        - !include {file: scene_tile.yaml, vars: {slot: 6, px: 215, py: 136}}
         - button:
             x: 7
-            y: 158
+            y: 198
             width: 306
-            height: 36
+            height: 37
             radius: 10
             pad_all: 0
             shadow_width: 0
