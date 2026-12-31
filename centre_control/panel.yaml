@@ -3,6 +3,34 @@ substitutions:
 packages:
   hardware: !include hardware.yaml
   battery: !include battery.yaml
+sensor:
+  - !include {file: brightness.yaml, vars: {key: l1}}
+  - !include {file: brightness.yaml, vars: {key: l2}}
+  - !include {file: brightness.yaml, vars: {key: l3}}
+  - !include {file: brightness.yaml, vars: {key: l4}}
+  - !include {file: brightness.yaml, vars: {key: r1}}
+  - !include {file: brightness.yaml, vars: {key: r2}}
+  - !include {file: brightness.yaml, vars: {key: r3}}
+  - !include {file: brightness.yaml, vars: {key: r4}}
+  - !include {file: brightness.yaml, vars: {key: lh1}}
+  - !include {file: brightness.yaml, vars: {key: lh2}}
+  - !include {file: brightness.yaml, vars: {key: rh1}}
+  - !include {file: brightness.yaml, vars: {key: rh2}}
+  - !include {file: brightness.yaml, vars: {key: h1}}
+  - !include {file: brightness.yaml, vars: {key: h2}}
+  - !include {file: brightness.yaml, vars: {key: e1}}
+  - !include {file: brightness.yaml, vars: {key: e2}}
+  - !include {file: brightness.yaml, vars: {key: v1}}
+  - !include {file: brightness.yaml, vars: {key: v2}}
+  - !include {file: brightness.yaml, vars: {key: v3}}
+  - !include {file: brightness.yaml, vars: {key: v4}}
+  - !include {file: brightness.yaml, vars: {key: z1}}
+  - !include {file: brightness.yaml, vars: {key: z2}}
+  - !include {file: brightness.yaml, vars: {key: centro}}
+  - !include {file: brightness.yaml, vars: {key: esquinas}}
+  - !include {file: brightness.yaml, vars: {key: luz_1}}
+  - !include {file: brightness.yaml, vars: {key: llum}}
+  - !include {file: brightness.yaml, vars: {key: luz_2}}
 text_sensor:
   - platform: wifi_info
     ip_address:

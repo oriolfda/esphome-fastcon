@@ -1,0 +1,5 @@
+platform: homeassistant
+id: brightness_${key}
+entity_id: light.${cc_prefix}${key}
+attribute: brightness
+internal: true

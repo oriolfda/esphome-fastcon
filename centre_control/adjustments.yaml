@@ -28,13 +28,61 @@ obj:
           - lvgl.widget.hide: adjust_box
         widgets:
           - label: {align: CENTER, text: "Torna"}
-    - label: {x: 12, y: 54, text: "Brillantor", text_color: 0xDAE6F3}
+    - button:
+        x: 110
+        y: 6
+        width: 92
+        height: 40
+        bg_color: 0x6451B7
+        widgets:
+          - label: {id: mode_text, align: CENTER, text: "Colors"}
+        on_click:
+          - if:
+              condition:
+                lvgl.widget.is_hidden: palette
+              then:
+                - lvgl.widget.show: palette
+                - lvgl.label.update: {id: mode_text, text: "Blancs"}
+              else:
+                - lvgl.widget.hide: palette
+                - lvgl.label.update: {id: mode_text, text: "Colors"}
+    - label: {id: dim_pct, x: 263, y: 61, text: "--%", text_color: 0xFFFFFF}
+    - slider:
+        id: dimmer
+        x: 20
+        y: 60
+        width: 225
+        height: 18
+        min_value: 1
+        max_value: 100
+        value: 50
+        bg_color: 0x33475D
+        indicator:
+          bg_color: 0x45CAB9
+        knob:
+          bg_color: 0xF5FFFF
+          pad_all: 5
+        on_value:
+          - lambda: 'lv_label_set_text_fmt(id(dim_pct), "%d%%", int(x));'
+        on_release:
+          - if:
+              condition:
+                and:
+                  - api.connected:
+                      state_subscription_only: true
+                  - lambda: 'return !id(wake_touch) && id(backlight).remote_values.is_on();'
+              then:
+                - homeassistant.action:
+                    action: light.turn_on
+                    data:
+                      entity_id: !lambda 'return id(adjust_entity);'
+                      brightness_pct: !lambda 'return std::to_string(int(x));'
     - label: {x: 12, y: 143, text: "Temperatura del blanc", text_color: 0xDAE6F3}
     - button:
         x: 10
-        y: 77
+        y: 94
         width: 55
-        height: 54
+        height: 40
         pad_all: 0
         radius: 10
         shadow_width: 0
@@ -52,6 +100,9 @@ obj:
                     data:
                       entity_id: !lambda 'return id(adjust_entity);'
                       brightness_pct: "10"
+                - lambda: |-
+                    lv_slider_set_value(id(dimmer), 10, LV_ANIM_OFF);
+                    lv_label_set_text(id(dim_pct), "10%");
         widgets:
           - label:
               align: CENTER
@@ -60,9 +111,9 @@ obj:
               text_align: CENTER
     - button:
         x: 71
-        y: 77
+        y: 94
         width: 55
-        height: 54
+        height: 40
         pad_all: 0
         radius: 10
         shadow_width: 0
@@ -80,6 +131,9 @@ obj:
                     data:
                       entity_id: !lambda 'return id(adjust_entity);'
                       brightness_pct: "30"
+                - lambda: |-
+                    lv_slider_set_value(id(dimmer), 30, LV_ANIM_OFF);
+                    lv_label_set_text(id(dim_pct), "30%");
         widgets:
           - label:
               align: CENTER
@@ -88,9 +142,9 @@ obj:
               text_align: CENTER
     - button:
         x: 132
-        y: 77
+        y: 94
         width: 55
-        height: 54
+        height: 40
         pad_all: 0
         radius: 10
         shadow_width: 0
@@ -108,6 +162,9 @@ obj:
                     data:
                       entity_id: !lambda 'return id(adjust_entity);'
                       brightness_pct: "50"
+                - lambda: |-
+                    lv_slider_set_value(id(dimmer), 50, LV_ANIM_OFF);
+                    lv_label_set_text(id(dim_pct), "50%");
         widgets:
           - label:
               align: CENTER
@@ -116,9 +173,9 @@ obj:
               text_align: CENTER
     - button:
         x: 193
-        y: 77
+        y: 94
         width: 55
-        height: 54
+        height: 40
         pad_all: 0
         radius: 10
         shadow_width: 0
@@ -136,6 +193,9 @@ obj:
                     data:
                       entity_id: !lambda 'return id(adjust_entity);'
                       brightness_pct: "75"
+                - lambda: |-
+                    lv_slider_set_value(id(dimmer), 75, LV_ANIM_OFF);
+                    lv_label_set_text(id(dim_pct), "75%");
         widgets:
           - label:
               align: CENTER
@@ -144,9 +204,9 @@ obj:
               text_align: CENTER
     - button:
         x: 254
-        y: 77
+        y: 94
         width: 55
-        height: 54
+        height: 40
         pad_all: 0
         radius: 10
         shadow_width: 0
@@ -164,6 +224,9 @@ obj:
                     data:
                       entity_id: !lambda 'return id(adjust_entity);'
                       brightness_pct: "100"
+                - lambda: |-
+                    lv_slider_set_value(id(dimmer), 100, LV_ANIM_OFF);
+                    lv_label_set_text(id(dim_pct), "100%");
         widgets:
           - label:
               align: CENTER
@@ -254,3 +317,30 @@ obj:
               text_color: 0x102033
               text: "Fred\n6000 K"
               text_align: CENTER
+    - obj:
+        id: palette
+        hidden: true
+        clickable: true
+        scrollable: false
+        x: 0
+        y: 137
+        width: 320
+        height: 103
+        pad_all: 0
+        border_width: 0
+        radius: 0
+        bg_opa: COVER
+        bg_color: 0x101A29
+        widgets:
+          - !include {file: swatch.yaml, vars: {px: 10, py: 4, hue: "red", shade: "0xFF0000"}}
+          - !include {file: swatch.yaml, vars: {px: 61, py: 4, hue: "orangered", shade: "0xFF4500"}}
+          - !include {file: swatch.yaml, vars: {px: 112, py: 4, hue: "orange", shade: "0xFFA500"}}
+          - !include {file: swatch.yaml, vars: {px: 163, py: 4, hue: "gold", shade: "0xFFD700"}}
+          - !include {file: swatch.yaml, vars: {px: 214, py: 4, hue: "yellow", shade: "0xFFFF00"}}
+          - !include {file: swatch.yaml, vars: {px: 265, py: 4, hue: "lime", shade: "0x00FF00"}}
+          - !include {file: swatch.yaml, vars: {px: 10, py: 53, hue: "springgreen", shade: "0x00FF7F"}}
+          - !include {file: swatch.yaml, vars: {px: 61, py: 53, hue: "cyan", shade: "0x00FFFF"}}
+          - !include {file: swatch.yaml, vars: {px: 112, py: 53, hue: "deepskyblue", shade: "0x00BFFF"}}
+          - !include {file: swatch.yaml, vars: {px: 163, py: 53, hue: "blue", shade: "0x0000FF"}}
+          - !include {file: swatch.yaml, vars: {px: 214, py: 53, hue: "magenta", shade: "0xFF00FF"}}
+          - !include {file: swatch.yaml, vars: {px: 265, py: 53, hue: "hotpink", shade: "0xFF69B4"}}

@@ -1,0 +1,21 @@
+button:
+  x: ${px}
+  y: ${py}
+  width: 45
+  height: 43
+  radius: 10
+  shadow_width: 0
+  bg_color: ${shade}
+  on_click:
+    - if:
+        condition:
+          and:
+            - api.connected:
+                state_subscription_only: true
+            - lambda: 'return !id(wake_touch) && id(backlight).remote_values.is_on();'
+        then:
+          - homeassistant.action:
+              action: light.turn_on
+              data:
+                entity_id: !lambda 'return id(adjust_entity);'
+                color_name: "${hue}"
