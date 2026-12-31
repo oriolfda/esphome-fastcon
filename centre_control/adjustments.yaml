@@ -1,0 +1,256 @@
+obj:
+  id: adjust_box
+  hidden: true
+  clickable: true
+  scrollable: false
+  width: 320
+  height: 240
+  pad_all: 0
+  radius: 0
+  border_width: 0
+  bg_opa: COVER
+  bg_color: 0x101A29
+  widgets:
+    - label:
+        id: adjust_title
+        x: 12
+        y: 17
+        text: ""
+        text_font: montserrat_20
+        text_color: 0x70D9CA
+    - button:
+        x: 210
+        y: 6
+        width: 100
+        height: 40
+        bg_color: 0x33475D
+        on_click:
+          - lvgl.widget.hide: adjust_box
+        widgets:
+          - label: {align: CENTER, text: "Torna"}
+    - label: {x: 12, y: 54, text: "Brillantor", text_color: 0xDAE6F3}
+    - label: {x: 12, y: 143, text: "Temperatura del blanc", text_color: 0xDAE6F3}
+    - button:
+        x: 10
+        y: 77
+        width: 55
+        height: 54
+        pad_all: 0
+        radius: 10
+        shadow_width: 0
+        bg_color: 0x126966
+        on_click:
+          - if:
+              condition:
+                and:
+                  - api.connected:
+                      state_subscription_only: true
+                  - lambda: 'return !id(wake_touch) && id(backlight).remote_values.is_on();'
+              then:
+                - homeassistant.action:
+                    action: light.turn_on
+                    data:
+                      entity_id: !lambda 'return id(adjust_entity);'
+                      brightness_pct: "10"
+        widgets:
+          - label:
+              align: CENTER
+              text_color: 0xFFFFFF
+              text: "10%"
+              text_align: CENTER
+    - button:
+        x: 71
+        y: 77
+        width: 55
+        height: 54
+        pad_all: 0
+        radius: 10
+        shadow_width: 0
+        bg_color: 0x126966
+        on_click:
+          - if:
+              condition:
+                and:
+                  - api.connected:
+                      state_subscription_only: true
+                  - lambda: 'return !id(wake_touch) && id(backlight).remote_values.is_on();'
+              then:
+                - homeassistant.action:
+                    action: light.turn_on
+                    data:
+                      entity_id: !lambda 'return id(adjust_entity);'
+                      brightness_pct: "30"
+        widgets:
+          - label:
+              align: CENTER
+              text_color: 0xFFFFFF
+              text: "30%"
+              text_align: CENTER
+    - button:
+        x: 132
+        y: 77
+        width: 55
+        height: 54
+        pad_all: 0
+        radius: 10
+        shadow_width: 0
+        bg_color: 0x126966
+        on_click:
+          - if:
+              condition:
+                and:
+                  - api.connected:
+                      state_subscription_only: true
+                  - lambda: 'return !id(wake_touch) && id(backlight).remote_values.is_on();'
+              then:
+                - homeassistant.action:
+                    action: light.turn_on
+                    data:
+                      entity_id: !lambda 'return id(adjust_entity);'
+                      brightness_pct: "50"
+        widgets:
+          - label:
+              align: CENTER
+              text_color: 0xFFFFFF
+              text: "50%"
+              text_align: CENTER
+    - button:
+        x: 193
+        y: 77
+        width: 55
+        height: 54
+        pad_all: 0
+        radius: 10
+        shadow_width: 0
+        bg_color: 0x126966
+        on_click:
+          - if:
+              condition:
+                and:
+                  - api.connected:
+                      state_subscription_only: true
+                  - lambda: 'return !id(wake_touch) && id(backlight).remote_values.is_on();'
+              then:
+                - homeassistant.action:
+                    action: light.turn_on
+                    data:
+                      entity_id: !lambda 'return id(adjust_entity);'
+                      brightness_pct: "75"
+        widgets:
+          - label:
+              align: CENTER
+              text_color: 0xFFFFFF
+              text: "75%"
+              text_align: CENTER
+    - button:
+        x: 254
+        y: 77
+        width: 55
+        height: 54
+        pad_all: 0
+        radius: 10
+        shadow_width: 0
+        bg_color: 0x126966
+        on_click:
+          - if:
+              condition:
+                and:
+                  - api.connected:
+                      state_subscription_only: true
+                  - lambda: 'return !id(wake_touch) && id(backlight).remote_values.is_on();'
+              then:
+                - homeassistant.action:
+                    action: light.turn_on
+                    data:
+                      entity_id: !lambda 'return id(adjust_entity);'
+                      brightness_pct: "100"
+        widgets:
+          - label:
+              align: CENTER
+              text_color: 0xFFFFFF
+              text: "100%"
+              text_align: CENTER
+    - button:
+        x: 10
+        y: 167
+        width: 96
+        height: 62
+        pad_all: 0
+        radius: 10
+        shadow_width: 0
+        bg_color: 0xFFCA82
+        on_click:
+          - if:
+              condition:
+                and:
+                  - api.connected:
+                      state_subscription_only: true
+                  - lambda: 'return !id(wake_touch) && id(backlight).remote_values.is_on();'
+              then:
+                - homeassistant.action:
+                    action: light.turn_on
+                    data:
+                      entity_id: !lambda 'return id(adjust_entity);'
+                      color_temp_kelvin: "2700"
+        widgets:
+          - label:
+              align: CENTER
+              text_color: 0x102033
+              text: "Calent\n2700 K"
+              text_align: CENTER
+    - button:
+        x: 112
+        y: 167
+        width: 96
+        height: 62
+        pad_all: 0
+        radius: 10
+        shadow_width: 0
+        bg_color: 0xF5ECDD
+        on_click:
+          - if:
+              condition:
+                and:
+                  - api.connected:
+                      state_subscription_only: true
+                  - lambda: 'return !id(wake_touch) && id(backlight).remote_values.is_on();'
+              then:
+                - homeassistant.action:
+                    action: light.turn_on
+                    data:
+                      entity_id: !lambda 'return id(adjust_entity);'
+                      color_temp_kelvin: "4000"
+        widgets:
+          - label:
+              align: CENTER
+              text_color: 0x102033
+              text: "Neutre\n4000 K"
+              text_align: CENTER
+    - button:
+        x: 214
+        y: 167
+        width: 96
+        height: 62
+        pad_all: 0
+        radius: 10
+        shadow_width: 0
+        bg_color: 0xBADFFF
+        on_click:
+          - if:
+              condition:
+                and:
+                  - api.connected:
+                      state_subscription_only: true
+                  - lambda: 'return !id(wake_touch) && id(backlight).remote_values.is_on();'
+              then:
+                - homeassistant.action:
+                    action: light.turn_on
+                    data:
+                      entity_id: !lambda 'return id(adjust_entity);'
+                      color_temp_kelvin: "6000"
+        widgets:
+          - label:
+              align: CENTER
+              text_color: 0x102033
+              text: "Fred\n6000 K"
+              text_align: CENTER

@@ -43,6 +43,9 @@ text_sensor:
     id: power_2
     entity_id: binary_sensor.${cc_prefix}alimentacio_luz_2
     internal: true
+globals:
+  - id: adjust_entity
+    type: std::string
 interval:
   - interval: 1s
     then:
@@ -57,6 +60,7 @@ interval:
                   auto value = [](const auto &v) { return v=="on" ? "ON" : v=="off" ? "OFF" : "?"; };
                   return std::string("HA   /   I1  ") + value(id(power_1).state) + "     I2  " + value(id(power_2).state);
           else:
+            - lvgl.widget.hide: adjust_box
             - lvgl.label.update:
                 id: connection
                 text: !lambda |-
@@ -98,6 +102,7 @@ lvgl:
       - !include {file: tile.yaml, vars: {key: luz_1, caption: "Luz 1", px: 7, py: 199, w: 98, h: 36}}
       - !include {file: tile.yaml, vars: {key: llum, caption: "Tot", px: 111, py: 199, w: 98, h: 36}}
       - !include {file: tile.yaml, vars: {key: luz_2, caption: "Luz 2", px: 215, py: 199, w: 98, h: 36}}
+      - !include adjustments.yaml
   pages:
     - id: page_0
       bg_color: 0x101A29

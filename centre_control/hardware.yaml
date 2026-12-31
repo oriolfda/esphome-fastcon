@@ -71,6 +71,7 @@ script:
     mode: restart
     then:
       - delay: 30s
+      - lvgl.widget.hide: adjust_box
       - light.turn_off: backlight
 esphome:
   on_boot:

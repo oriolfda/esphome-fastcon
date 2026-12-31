@@ -7,7 +7,7 @@ button:
   radius: 11
   bg_color: 0x273446
   shadow_width: 0
-  on_click:
+  on_short_click:
     - if:
         condition:
           and:
@@ -20,6 +20,20 @@ button:
               action: light.toggle
               data:
                 entity_id: light.${cc_prefix}${key}
+  on_long_press:
+    - if:
+        condition:
+          and:
+            - lambda: 'return !id(wake_touch) && id(backlight).remote_values.is_on();'
+            - api.connected:
+                state_subscription_only: true
+            - lambda: 'return id(ha_${key}).state == "on" || id(ha_${key}).state == "off";'
+        then:
+          - lambda: 'id(adjust_entity) = "light.${cc_prefix}${key}";'
+          - lvgl.label.update:
+              id: adjust_title
+              text: "${caption}"
+          - lvgl.widget.show: adjust_box
   widgets:
     - label:
         id: caption_${key}
