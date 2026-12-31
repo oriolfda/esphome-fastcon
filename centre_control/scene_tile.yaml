@@ -7,7 +7,7 @@ button:
   radius: 11
   pad_all: 0
   shadow_width: 0
-  bg_color: 0x273446
+  bg_color: 0x202020
   pressed:
     bg_color: 0x116A69
   widgets:

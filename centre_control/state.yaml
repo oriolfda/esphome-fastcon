@@ -3,12 +3,7 @@ id: ha_${key}
 entity_id: light.${cc_prefix}${key}
 internal: true
 on_value:
-  - lvgl.widget.update:
-      id: key_${key}
-      bg_color: !lambda 'return lv_color_hex(x == "on" ? 0xFFCA69 : 0x273446);'
-  - lvgl.label.update:
-      id: caption_${key}
-      text_color: !lambda 'return lv_color_hex(x == "on" ? 0x172030 : (x == "off" ? 0xF5F7FA : 0x8593A5));'
+  - lambda: 'id(colors_pending) = true;'
   - if:
       condition:
         lambda: 'return id(adjust_entity) == "light.${cc_prefix}${key}" && !lv_obj_has_flag(id(adjust_box), LV_OBJ_FLAG_HIDDEN);'

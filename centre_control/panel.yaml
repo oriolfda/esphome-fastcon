@@ -32,6 +32,39 @@ sensor:
   - !include {file: brightness.yaml, vars: {key: llum}}
   - !include {file: brightness.yaml, vars: {key: luz_2}}
 text_sensor:
+  - !include {file: rgb.yaml, vars: {key: l1}}
+  - !include {file: rgb.yaml, vars: {key: l2}}
+  - !include {file: rgb.yaml, vars: {key: l3}}
+  - !include {file: rgb.yaml, vars: {key: l4}}
+  - !include {file: rgb.yaml, vars: {key: r1}}
+  - !include {file: rgb.yaml, vars: {key: r2}}
+  - !include {file: rgb.yaml, vars: {key: r3}}
+  - !include {file: rgb.yaml, vars: {key: r4}}
+  - !include {file: rgb.yaml, vars: {key: lh1}}
+  - !include {file: rgb.yaml, vars: {key: lh2}}
+  - !include {file: rgb.yaml, vars: {key: rh1}}
+  - !include {file: rgb.yaml, vars: {key: rh2}}
+  - !include {file: rgb.yaml, vars: {key: h1}}
+  - !include {file: rgb.yaml, vars: {key: h2}}
+  - !include {file: rgb.yaml, vars: {key: e1}}
+  - !include {file: rgb.yaml, vars: {key: e2}}
+  - !include {file: rgb.yaml, vars: {key: v1}}
+  - !include {file: rgb.yaml, vars: {key: v2}}
+  - !include {file: rgb.yaml, vars: {key: v3}}
+  - !include {file: rgb.yaml, vars: {key: v4}}
+  - !include {file: rgb.yaml, vars: {key: z1}}
+  - !include {file: rgb.yaml, vars: {key: z2}}
+  - !include {file: rgb.yaml, vars: {key: centro}}
+  - !include {file: rgb.yaml, vars: {key: esquinas}}
+  - !include {file: rgb.yaml, vars: {key: luz_1}}
+  - !include {file: rgb.yaml, vars: {key: llum}}
+  - !include {file: rgb.yaml, vars: {key: luz_2}}
+  - !include {file: scene_time.yaml, vars: {slot: 1}}
+  - !include {file: scene_time.yaml, vars: {slot: 2}}
+  - !include {file: scene_time.yaml, vars: {slot: 3}}
+  - !include {file: scene_time.yaml, vars: {slot: 4}}
+  - !include {file: scene_time.yaml, vars: {slot: 5}}
+  - !include {file: scene_time.yaml, vars: {slot: 6}}
   - !include {file: scene_name.yaml, vars: {slot: 1}}
   - !include {file: scene_name.yaml, vars: {slot: 2}}
   - !include {file: scene_name.yaml, vars: {slot: 3}}
@@ -77,7 +110,19 @@ text_sensor:
     id: power_2
     entity_id: binary_sensor.${cc_prefix}alimentacio_luz_2
     internal: true
+switch:
+  - platform: template
+    name: "Color fidel"
+    id: faithful_color
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    on_state:
+      - lambda: 'id(colors_pending) = true;'
 globals:
+  - id: colors_pending
+    type: bool
+    initial_value: 'true'
   - id: adjust_entity
     type: std::string
   - id: detail_available
@@ -102,6 +147,78 @@ script:
           if (known) lv_label_set_text_fmt(id(dim_pct), "%d%%", pct);
           else lv_label_set_text(id(dim_pct), "--%");
 interval:
+  - interval: 200ms
+    then:
+      - lambda: |-
+          if (!id(colors_pending)) return;
+          id(colors_pending) = false;
+          const bool faithful = id(faithful_color).state;
+          auto paint = [&](lv_obj_t *btn, lv_obj_t *label, const auto &state, const auto &rgb, float brightness) {
+            uint32_t bg = 0x273446, fg = state == "off" ? 0xF5F7FA : 0x8593A5;
+            if (state == "on") {
+              bg = 0xFFCA69;
+              fg = 0x172030;
+              if (faithful) {
+                int r, g, b;
+                if (sscanf(rgb.c_str(), " %*1[[(] %d , %d , %d", &r, &g, &b) != 3 ||
+                    unsigned(r)>255 || unsigned(g)>255 || unsigned(b)>255 || !(r|g|b)) {
+                  r = 255; g = 202; b = 105;
+                }
+                // Keep low brightness visible on the TFT.
+                const float level = std::isfinite(brightness) ? std::clamp(brightness/255.f, 0.f, 1.f) : 1.f;
+                const float scale = 0.18f + 0.82f * std::sqrt(level);
+                r = int(r*scale+.5f); g = int(g*scale+.5f); b = int(b*scale+.5f);
+                bg = (r<<16) | (g<<8) | b;
+                fg = 299*r + 587*g + 114*b >= 135000 ? 0x10151B : 0xFFFFFF;
+              }
+            }
+            lv_obj_set_style_bg_color(btn, lv_color_hex(bg), 0);
+            lv_obj_set_style_text_color(label, lv_color_hex(fg), 0);
+          };
+          paint(id(key_l1), id(caption_l1), id(ha_l1).state, id(rgb_l1).state, id(brightness_l1).state);
+          paint(id(key_l2), id(caption_l2), id(ha_l2).state, id(rgb_l2).state, id(brightness_l2).state);
+          paint(id(key_l3), id(caption_l3), id(ha_l3).state, id(rgb_l3).state, id(brightness_l3).state);
+          paint(id(key_l4), id(caption_l4), id(ha_l4).state, id(rgb_l4).state, id(brightness_l4).state);
+          paint(id(key_r1), id(caption_r1), id(ha_r1).state, id(rgb_r1).state, id(brightness_r1).state);
+          paint(id(key_r2), id(caption_r2), id(ha_r2).state, id(rgb_r2).state, id(brightness_r2).state);
+          paint(id(key_r3), id(caption_r3), id(ha_r3).state, id(rgb_r3).state, id(brightness_r3).state);
+          paint(id(key_r4), id(caption_r4), id(ha_r4).state, id(rgb_r4).state, id(brightness_r4).state);
+          paint(id(key_lh1), id(caption_lh1), id(ha_lh1).state, id(rgb_lh1).state, id(brightness_lh1).state);
+          paint(id(key_lh2), id(caption_lh2), id(ha_lh2).state, id(rgb_lh2).state, id(brightness_lh2).state);
+          paint(id(key_rh1), id(caption_rh1), id(ha_rh1).state, id(rgb_rh1).state, id(brightness_rh1).state);
+          paint(id(key_rh2), id(caption_rh2), id(ha_rh2).state, id(rgb_rh2).state, id(brightness_rh2).state);
+          paint(id(key_h1), id(caption_h1), id(ha_h1).state, id(rgb_h1).state, id(brightness_h1).state);
+          paint(id(key_h2), id(caption_h2), id(ha_h2).state, id(rgb_h2).state, id(brightness_h2).state);
+          paint(id(key_e1), id(caption_e1), id(ha_e1).state, id(rgb_e1).state, id(brightness_e1).state);
+          paint(id(key_e2), id(caption_e2), id(ha_e2).state, id(rgb_e2).state, id(brightness_e2).state);
+          paint(id(key_v1), id(caption_v1), id(ha_v1).state, id(rgb_v1).state, id(brightness_v1).state);
+          paint(id(key_v2), id(caption_v2), id(ha_v2).state, id(rgb_v2).state, id(brightness_v2).state);
+          paint(id(key_v3), id(caption_v3), id(ha_v3).state, id(rgb_v3).state, id(brightness_v3).state);
+          paint(id(key_v4), id(caption_v4), id(ha_v4).state, id(rgb_v4).state, id(brightness_v4).state);
+          paint(id(key_z1), id(caption_z1), id(ha_z1).state, id(rgb_z1).state, id(brightness_z1).state);
+          paint(id(key_z2), id(caption_z2), id(ha_z2).state, id(rgb_z2).state, id(brightness_z2).state);
+          paint(id(key_centro), id(caption_centro), id(ha_centro).state, id(rgb_centro).state, id(brightness_centro).state);
+          paint(id(key_esquinas), id(caption_esquinas), id(ha_esquinas).state, id(rgb_esquinas).state, id(brightness_esquinas).state);
+          paint(id(key_luz_1), id(caption_luz_1), id(ha_luz_1).state, id(rgb_luz_1).state, id(brightness_luz_1).state);
+          paint(id(key_llum), id(caption_llum), id(ha_llum).state, id(rgb_llum).state, id(brightness_llum).state);
+          paint(id(key_luz_2), id(caption_luz_2), id(ha_luz_2).state, id(rgb_luz_2).state, id(brightness_luz_2).state);
+          // Native HA scenes store their last activation as UTC ISO timestamps.
+          lv_obj_t *latest = nullptr;
+          std::string newest;
+          auto scene = [&](lv_obj_t *btn, const auto &name, const auto &stamp) {
+            bool valid = !name.empty() && name != "unknown" && name != "unavailable";
+            lv_obj_set_style_bg_color(btn, lv_color_hex(valid ? 0x393939 : 0x202020), 0);
+            if (!valid || stamp.size() < 19 || stamp[10] != 'T') return;
+            std::string t(stamp.c_str());
+            if (t > newest) { newest = t; latest = btn; }
+          };
+          scene(id(scene_btn_1), id(scene_name_1).state, id(activated_1).state);
+          scene(id(scene_btn_2), id(scene_name_2).state, id(activated_2).state);
+          scene(id(scene_btn_3), id(scene_name_3).state, id(activated_3).state);
+          scene(id(scene_btn_4), id(scene_name_4).state, id(activated_4).state);
+          scene(id(scene_btn_5), id(scene_name_5).state, id(activated_5).state);
+          scene(id(scene_btn_6), id(scene_name_6).state, id(activated_6).state);
+          if (latest) lv_obj_set_style_bg_color(latest, lv_color_hex(0x116A69), 0);
   - interval: 1s
     then:
       - if:

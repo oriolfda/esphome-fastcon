@@ -1,0 +1,6 @@
+platform: homeassistant
+id: activated_${slot}
+entity_id: scene.cc_ambient_${slot}
+internal: true
+on_value:
+  - lambda: 'id(colors_pending) = true;'

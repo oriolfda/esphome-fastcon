@@ -21,6 +21,4 @@ on_value:
         }
         return label.empty() ? std::string("Ambient ${slot}") : label;
       text_color: !lambda 'return lv_color_hex(x.empty() || x == "unavailable" || x == "unknown" ? 0x8593A5 : 0xFFFFFF);'
-  - lvgl.widget.update:
-      id: scene_btn_${slot}
-      bg_color: !lambda 'return lv_color_hex(x.empty() || x == "unavailable" || x == "unknown" ? 0x273446 : 0x54449A);'
+  - lambda: 'id(colors_pending) = true;'

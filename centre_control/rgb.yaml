@@ -1,0 +1,7 @@
+platform: homeassistant
+id: rgb_${key}
+entity_id: light.${cc_prefix}${key}
+attribute: rgb_color
+internal: true
+on_value:
+  - lambda: 'id(colors_pending) = true;'
