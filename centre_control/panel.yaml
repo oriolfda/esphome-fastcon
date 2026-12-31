@@ -86,7 +86,7 @@ script:
       - lambda: |-
           const bool on = status == "on";
           id(detail_available) = on || status == "off";
-          lv_label_set_text(id(power_caption), on ? "OFF" : (id(detail_available) ? "ON" : "---"));
+          lv_label_set_text(id(power_caption), on ? "Apaga" : (id(detail_available) ? "Engega" : "---"));
           lv_obj_set_style_bg_color(id(detail_power), lv_color_hex(on ? 0xFFCA69 : 0x33475D), 0);
           lv_obj_set_style_text_color(id(power_caption), lv_color_hex(on ? 0x172030 : 0xFFFFFF), 0);
           if (lv_obj_has_state(id(dimmer), LV_STATE_PRESSED)) return;
