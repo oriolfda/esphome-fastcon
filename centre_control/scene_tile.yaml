@@ -3,7 +3,7 @@ button:
   x: ${px}
   y: ${py}
   width: 98
-  height: 58
+  height: 37
   radius: 11
   pad_all: 0
   shadow_width: 0
@@ -17,7 +17,7 @@ button:
         align: CENTER
         text_align: CENTER
         long_mode: DOT
-        height: 38
+        height: 33
         text: "Ambient ${slot}"
         text_color: 0x8593A5
   on_click:
@@ -35,5 +35,9 @@ button:
               action: scene.turn_on
               data:
                 entity_id: scene.cc_ambient_${slot}
+              on_success:
+                - lambda: |-
+                    id(active_scene_slot) = ${slot};
+                    id(colors_pending) = true;
               on_error:
                 - logger.log: "No s'ha pogut activar scene.cc_ambient_${slot}"

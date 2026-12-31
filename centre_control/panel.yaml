@@ -126,6 +126,10 @@ switch:
     on_state:
       - lambda: 'id(colors_pending) = true;'
 globals:
+  - id: active_scene_slot
+    type: int
+    restore_value: false
+    initial_value: '0'
   - id: colors_pending
     type: bool
     initial_value: 'true'
@@ -250,23 +254,26 @@ interval:
           paint(";luz_1=", id(key_luz_1), id(caption_luz_1), id(ha_luz_1).state, id(rgb_luz_1).state, id(brightness_luz_1).state);
           paint(";llum=", id(key_llum), id(caption_llum), id(ha_llum).state, id(rgb_llum).state, id(brightness_llum).state);
           paint(";luz_2=", id(key_luz_2), id(caption_luz_2), id(ha_luz_2).state, id(rgb_luz_2).state, id(brightness_luz_2).state);
-          // Native HA scenes store their last activation as UTC ISO timestamps.
-          lv_obj_t *latest = nullptr;
-          std::string newest;
-          auto scene = [&](lv_obj_t *btn, const auto &name, const auto &stamp) {
+          auto scene = [&](int slot, lv_obj_t *btn, const auto &name) {
             bool valid = !name.empty() && name != "unknown" && name != "unavailable";
-            lv_obj_set_style_bg_color(btn, lv_color_hex(valid ? 0x393939 : 0x202020), 0);
-            if (!valid || stamp.size() < 19 || stamp[10] != 'T') return;
-            std::string t(stamp.c_str());
-            if (t > newest) { newest = t; latest = btn; }
+            if (!valid && id(active_scene_slot) == slot) id(active_scene_slot) = 0;
+            uint32_t bg = !valid ? 0x202020 : id(active_scene_slot) == slot ? 0x116A69 : 0x393939;
+            lv_obj_set_style_bg_color(btn, lv_color_hex(bg), 0);
           };
-          scene(id(scene_btn_1), id(scene_name_1).state, id(activated_1).state);
-          scene(id(scene_btn_2), id(scene_name_2).state, id(activated_2).state);
-          scene(id(scene_btn_3), id(scene_name_3).state, id(activated_3).state);
-          scene(id(scene_btn_4), id(scene_name_4).state, id(activated_4).state);
-          scene(id(scene_btn_5), id(scene_name_5).state, id(activated_5).state);
-          scene(id(scene_btn_6), id(scene_name_6).state, id(activated_6).state);
-          if (latest) lv_obj_set_style_bg_color(latest, lv_color_hex(0x116A69), 0);
+          scene(1, id(scene_btn_1), id(scene_name_1).state);
+          scene(2, id(scene_btn_2), id(scene_name_2).state);
+          scene(3, id(scene_btn_3), id(scene_name_3).state);
+          scene(4, id(scene_btn_4), id(scene_name_4).state);
+          scene(5, id(scene_btn_5), id(scene_name_5).state);
+          scene(6, id(scene_btn_6), id(scene_name_6).state);
+          static bool was_lit = false;
+          bool lit = id(ha_l1).state == "on" || id(ha_l2).state == "on" || id(ha_l3).state == "on" || id(ha_l4).state == "on" || id(ha_r1).state == "on" || id(ha_r2).state == "on" || id(ha_r3).state == "on" || id(ha_r4).state == "on";
+          bool dark = id(ha_l1).state == "off" && id(ha_l2).state == "off" && id(ha_l3).state == "off" && id(ha_l4).state == "off" && id(ha_r1).state == "off" && id(ha_r2).state == "off" && id(ha_r3).state == "off" && id(ha_r4).state == "off";
+          if (was_lit && dark) {
+            id(active_scene_slot) = 0;
+            id(colors_pending) = true;
+          }
+          if (lit || dark) was_lit = lit;
   - interval: 1s
     then:
       - if:
@@ -379,6 +386,37 @@ lvgl:
         - !include {file: scene_tile.yaml, vars: {slot: 1, px: 7, py: 74}}
         - !include {file: scene_tile.yaml, vars: {slot: 2, px: 111, py: 74}}
         - !include {file: scene_tile.yaml, vars: {slot: 3, px: 215, py: 74}}
-        - !include {file: scene_tile.yaml, vars: {slot: 4, px: 7, py: 138}}
-        - !include {file: scene_tile.yaml, vars: {slot: 5, px: 111, py: 138}}
-        - !include {file: scene_tile.yaml, vars: {slot: 6, px: 215, py: 138}}
+        - !include {file: scene_tile.yaml, vars: {slot: 4, px: 7, py: 116}}
+        - !include {file: scene_tile.yaml, vars: {slot: 5, px: 111, py: 116}}
+        - !include {file: scene_tile.yaml, vars: {slot: 6, px: 215, py: 116}}
+        - button:
+            x: 7
+            y: 158
+            width: 306
+            height: 36
+            radius: 10
+            pad_all: 0
+            shadow_width: 0
+            bg_color: 0x87333A
+            pressed:
+              bg_color: 0xB44A50
+            widgets:
+              - label: {align: CENTER, text: "Apaga tots", text_color: 0xFFFFFF}
+            on_click:
+              - if:
+                  condition:
+                    and:
+                      - api.connected:
+                          state_subscription_only: true
+                      - lambda: 'return !id(wake_touch) && id(backlight).remote_values.is_on();'
+                  then:
+                    - homeassistant.action:
+                        action: light.turn_off
+                        data:
+                          entity_id: light.${cc_prefix}llum
+                        on_success:
+                          - lambda: |-
+                              id(active_scene_slot) = 0;
+                              id(colors_pending) = true;
+                        on_error:
+                          - logger.log: "No s'han pogut apagar els llums"

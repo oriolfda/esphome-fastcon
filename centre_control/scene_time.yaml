@@ -3,4 +3,14 @@ id: activated_${slot}
 entity_id: scene.cc_ambient_${slot}
 internal: true
 on_value:
-  - lambda: 'id(colors_pending) = true;'
+  - lambda: |-
+      // First subscription delivers history, not a new activation.
+      static bool initialized = false;
+      static std::string previous;
+      const bool valid = x.size() >= 19 && x[10] == 'T';
+      if (initialized && valid && previous != x.c_str()) {
+        id(active_scene_slot) = ${slot};
+        id(colors_pending) = true;
+      }
+      if (valid) previous = x.c_str();
+      initialized = true;
