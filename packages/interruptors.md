@@ -1,9 +1,15 @@
 ## Vista diària de fastcon-qa
 
-A Controls hi ha els llums, els grups i QA Horaris. A Sensors hi ha les dues
-alimentacions. A Configuració es mantenen les hores, les brillantors, les
+A Controls hi ha els llums i els grups. A Sensors hi ha les dues
+alimentacions. A Configuració hi ha QA Horaris, les hores, les brillantors, les
 fonts d’alimentació, les MAC, Usar MAC, BLE Monitor i GATT Permanent.
 A Diagnòstic es pot consultar el darrer resultat dels horaris de cada circuit.
+
+Per separar Llums i Grups al mateix tauler, afegeix una targeta manual a
+Home Assistant i enganxa-hi el contingut de [fastcon-qa-card.yaml](fastcon-qa-card.yaml).
+Fa servir el prefix fastcon_qa_qa_ de la pantalla. Adapta els identificadors
+si els has canviat a HA. Un toc commuta i una pulsació llarga obre el detall.
+La targeta no s’inclou al firmware ESPHome.
 
 Els ID, temporitzadors tècnics, proves i traces són interns. Continuen
 funcionant a l’ESP. Si alguna automatització externa en depèn o necessites

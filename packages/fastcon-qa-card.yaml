@@ -1,0 +1,221 @@
+type: vertical-stack
+cards:
+  - type: grid
+    title: Llums
+    columns: 4
+    square: false
+    cards:
+      - type: button
+        entity: light.fastcon_qa_qa_l1
+        name: "L1"
+        icon: mdi:lightbulb
+        icon_height: 28px
+        tap_action: {action: toggle}
+        hold_action: {action: more-info}
+      - type: button
+        entity: light.fastcon_qa_qa_l2
+        name: "L2"
+        icon: mdi:lightbulb
+        icon_height: 28px
+        tap_action: {action: toggle}
+        hold_action: {action: more-info}
+      - type: button
+        entity: light.fastcon_qa_qa_r1
+        name: "R1"
+        icon: mdi:lightbulb
+        icon_height: 28px
+        tap_action: {action: toggle}
+        hold_action: {action: more-info}
+      - type: button
+        entity: light.fastcon_qa_qa_r2
+        name: "R2"
+        icon: mdi:lightbulb
+        icon_height: 28px
+        tap_action: {action: toggle}
+        hold_action: {action: more-info}
+      - type: button
+        entity: light.fastcon_qa_qa_l3
+        name: "L3"
+        icon: mdi:lightbulb
+        icon_height: 28px
+        tap_action: {action: toggle}
+        hold_action: {action: more-info}
+      - type: button
+        entity: light.fastcon_qa_qa_l4
+        name: "L4"
+        icon: mdi:lightbulb
+        icon_height: 28px
+        tap_action: {action: toggle}
+        hold_action: {action: more-info}
+      - type: button
+        entity: light.fastcon_qa_qa_r3
+        name: "R3"
+        icon: mdi:lightbulb
+        icon_height: 28px
+        tap_action: {action: toggle}
+        hold_action: {action: more-info}
+      - type: button
+        entity: light.fastcon_qa_qa_r4
+        name: "R4"
+        icon: mdi:lightbulb
+        icon_height: 28px
+        tap_action: {action: toggle}
+        hold_action: {action: more-info}
+  - type: grid
+    title: Grups
+    columns: 3
+    square: false
+    cards:
+      - type: button
+        entity: light.fastcon_qa_qa_luz_1
+        name: "Luz 1"
+        icon: mdi:lightbulb-group
+        icon_height: 28px
+        tap_action: {action: toggle}
+        hold_action: {action: more-info}
+      - type: button
+        entity: light.fastcon_qa_qa_llum
+        name: "Tot"
+        icon: mdi:lightbulb-group
+        icon_height: 28px
+        tap_action: {action: toggle}
+        hold_action: {action: more-info}
+      - type: button
+        entity: light.fastcon_qa_qa_luz_2
+        name: "Luz 2"
+        icon: mdi:lightbulb-group
+        icon_height: 28px
+        tap_action: {action: toggle}
+        hold_action: {action: more-info}
+      - type: button
+        entity: light.fastcon_qa_qa_lh1
+        name: "LH1"
+        icon: mdi:lightbulb-group
+        icon_height: 28px
+        tap_action: {action: toggle}
+        hold_action: {action: more-info}
+      - type: button
+        entity: light.fastcon_qa_qa_h1
+        name: "H1"
+        icon: mdi:lightbulb-group
+        icon_height: 28px
+        tap_action: {action: toggle}
+        hold_action: {action: more-info}
+      - type: button
+        entity: light.fastcon_qa_qa_rh1
+        name: "RH1"
+        icon: mdi:lightbulb-group
+        icon_height: 28px
+        tap_action: {action: toggle}
+        hold_action: {action: more-info}
+      - type: button
+        entity: light.fastcon_qa_qa_lh2
+        name: "LH2"
+        icon: mdi:lightbulb-group
+        icon_height: 28px
+        tap_action: {action: toggle}
+        hold_action: {action: more-info}
+      - type: button
+        entity: light.fastcon_qa_qa_h2
+        name: "H2"
+        icon: mdi:lightbulb-group
+        icon_height: 28px
+        tap_action: {action: toggle}
+        hold_action: {action: more-info}
+      - type: button
+        entity: light.fastcon_qa_qa_rh2
+        name: "RH2"
+        icon: mdi:lightbulb-group
+        icon_height: 28px
+        tap_action: {action: toggle}
+        hold_action: {action: more-info}
+      - type: button
+        entity: light.fastcon_qa_qa_v1
+        name: "V1"
+        icon: mdi:lightbulb-group
+        icon_height: 28px
+        tap_action: {action: toggle}
+        hold_action: {action: more-info}
+      - type: button
+        entity: light.fastcon_qa_qa_v2
+        name: "V2"
+        icon: mdi:lightbulb-group
+        icon_height: 28px
+        tap_action: {action: toggle}
+        hold_action: {action: more-info}
+      - type: button
+        entity: light.fastcon_qa_qa_v3
+        name: "V3"
+        icon: mdi:lightbulb-group
+        icon_height: 28px
+        tap_action: {action: toggle}
+        hold_action: {action: more-info}
+      - type: button
+        entity: light.fastcon_qa_qa_v4
+        name: "V4"
+        icon: mdi:lightbulb-group
+        icon_height: 28px
+        tap_action: {action: toggle}
+        hold_action: {action: more-info}
+      - type: button
+        entity: light.fastcon_qa_qa_e1
+        name: "E1"
+        icon: mdi:lightbulb-group
+        icon_height: 28px
+        tap_action: {action: toggle}
+        hold_action: {action: more-info}
+      - type: button
+        entity: light.fastcon_qa_qa_e2
+        name: "E2"
+        icon: mdi:lightbulb-group
+        icon_height: 28px
+        tap_action: {action: toggle}
+        hold_action: {action: more-info}
+      - type: button
+        entity: light.fastcon_qa_qa_z1
+        name: "Z1"
+        icon: mdi:lightbulb-group
+        icon_height: 28px
+        tap_action: {action: toggle}
+        hold_action: {action: more-info}
+      - type: button
+        entity: light.fastcon_qa_qa_z2
+        name: "Z2"
+        icon: mdi:lightbulb-group
+        icon_height: 28px
+        tap_action: {action: toggle}
+        hold_action: {action: more-info}
+      - type: button
+        entity: light.fastcon_qa_qa_centro
+        name: "Centre"
+        icon: mdi:lightbulb-group
+        icon_height: 28px
+        tap_action: {action: toggle}
+        hold_action: {action: more-info}
+      - type: button
+        entity: light.fastcon_qa_qa_esquinas
+        name: "Cantons"
+        icon: mdi:lightbulb-group
+        icon_height: 28px
+        tap_action: {action: toggle}
+        hold_action: {action: more-info}
+  - type: entities
+    title: Configuració
+    show_header_toggle: false
+    entities:
+      - switch.fastcon_qa_qa_horaris
+      - number.fastcon_qa_qa_inici_mati
+      - number.fastcon_qa_qa_inici_dia
+      - number.fastcon_qa_qa_inici_nit
+      - number.fastcon_qa_qa_brillantor_mati
+      - number.fastcon_qa_qa_brillantor_normal
+      - binary_sensor.fastcon_qa_qa_alimentacio_luz_1
+      - binary_sensor.fastcon_qa_qa_alimentacio_luz_2
+      - sensor.fastcon_qa_qa_horaris_luz_1
+      - sensor.fastcon_qa_qa_horaris_luz_2
+      - select.fastcon_qa_qa_font_alimentacio_luz_1
+      - select.fastcon_qa_qa_font_alimentacio_luz_2
+      - switch.fastcon_qa_qa_ble_monitor
+      - switch.fastcon_qa_qa_gatt_permanent
+      - switch.fastcon_qa_qa_usar_mac
+      - text.fastcon_qa_qa_mac_l1_r4

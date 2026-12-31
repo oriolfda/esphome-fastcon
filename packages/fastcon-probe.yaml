@@ -638,6 +638,7 @@ switch:
       - lambda: 'id(fastcon_controller).power.reset(millis());'
   - platform: template
     name: "QA Horaris"
+    entity_category: config
     id: fc_auto
     optimistic: true
     restore_mode: RESTORE_DEFAULT_OFF
