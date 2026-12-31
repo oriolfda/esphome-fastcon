@@ -9,3 +9,11 @@ on_value:
   - lvgl.label.update:
       id: caption_${key}
       text_color: !lambda 'return lv_color_hex(x == "on" ? 0x172030 : (x == "off" ? 0xF5F7FA : 0x8593A5));'
+  - if:
+      condition:
+        lambda: 'return id(adjust_entity) == "light.${cc_prefix}${key}" && !lv_obj_has_flag(id(adjust_box), LV_OBJ_FLAG_HIDDEN);'
+      then:
+        - script.execute:
+            id: sync_detail
+            status: !lambda 'return id(ha_${key}).state;'
+            raw: !lambda 'return id(brightness_${key}).state;'

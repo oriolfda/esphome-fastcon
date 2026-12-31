@@ -3,3 +3,12 @@ id: brightness_${key}
 entity_id: light.${cc_prefix}${key}
 attribute: brightness
 internal: true
+on_value:
+  - if:
+      condition:
+        lambda: 'return id(adjust_entity) == "light.${cc_prefix}${key}" && !lv_obj_has_flag(id(adjust_box), LV_OBJ_FLAG_HIDDEN);'
+      then:
+        - script.execute:
+            id: sync_detail
+            status: !lambda 'return id(ha_${key}).state;'
+            raw: !lambda 'return id(brightness_${key}).state;'

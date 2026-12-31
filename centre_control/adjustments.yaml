@@ -13,15 +13,38 @@ obj:
   widgets:
     - label:
         id: adjust_title
-        x: 12
+        x: 7
         y: 17
         text: ""
-        text_font: montserrat_20
+        text_font: montserrat_16
         text_color: 0x70D9CA
     - button:
-        x: 210
+        id: detail_power
+        x: 84
         y: 6
-        width: 100
+        width: 74
+        height: 40
+        pad_all: 0
+        bg_color: 0x33475D
+        widgets:
+          - label: {id: power_caption, align: CENTER, text: "---"}
+        on_click:
+          - if:
+              condition:
+                and:
+                  - api.connected:
+                      state_subscription_only: true
+                  - lambda: 'return id(detail_available) && !id(wake_touch) && id(backlight).remote_values.is_on();'
+              then:
+                - homeassistant.action:
+                    action: light.toggle
+                    data:
+                      entity_id: !lambda 'return id(adjust_entity);'
+    - button:
+        x: 242
+        y: 6
+        pad_all: 0
+        width: 71
         height: 40
         bg_color: 0x33475D
         on_click:
@@ -29,9 +52,10 @@ obj:
         widgets:
           - label: {align: CENTER, text: "Torna"}
     - button:
-        x: 110
+        x: 164
         y: 6
-        width: 92
+        pad_all: 0
+        width: 72
         height: 40
         bg_color: 0x6451B7
         widgets:

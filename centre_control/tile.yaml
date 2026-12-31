@@ -35,13 +35,10 @@ button:
               text: "${caption}"
           - lvgl.widget.hide: palette
           - lvgl.label.update: {id: mode_text, text: "Colors"}
-          - lambda: |-
-              const float raw = id(brightness_${key}).state;
-              const bool known = id(ha_${key}).state == "on" && std::isfinite(raw) && raw > 0;
-              const int pct = known ? std::clamp(int(raw * 100 / 255 + 0.5f), 1, 100) : 50;
-              lv_slider_set_value(id(dimmer), pct, LV_ANIM_OFF);
-              if (known) lv_label_set_text_fmt(id(dim_pct), "%d%%", pct);
-              else lv_label_set_text(id(dim_pct), "--%");
+          - script.execute:
+              id: sync_detail
+              status: !lambda 'return id(ha_${key}).state;'
+              raw: !lambda 'return id(brightness_${key}).state;'
           - lvgl.widget.show: adjust_box
   widgets:
     - label:
