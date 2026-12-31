@@ -3,6 +3,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <vector>
+#include <string>
+#include <cstdio>
 
 namespace esphome::fastcon {
 // Per controller. Stable output identity is independent of editable radio addresses.
@@ -15,6 +17,7 @@ template<class Output> class GroupSync {
   std::vector<Group> groups_;
   std::vector<Output *> lights_;
   std::vector<uint8_t> bits_;
+  std::vector<uint32_t> colors_;
   bool dirty_{false};
 
   void assign(size_t i, bool on) {
@@ -31,6 +34,7 @@ template<class Output> class GroupSync {
     if (i == lights_.size()) {
       if (i % 8 == 0) bits_.push_back(0);
       lights_.push_back(member);
+      colors_.push_back(0);
     }
     for (auto &g : groups_) {
       if (g.target == group) {
@@ -39,6 +43,39 @@ template<class Output> class GroupSync {
       }
     }
     groups_.push_back({group, {i}});
+  }
+
+  // Display only. Never feed projected colors into LightState or the radio.
+  void record_color(Output *source, uint32_t rgb_level) {
+    for (const auto &g : groups_) {
+      if (g.target != source) continue;
+      for (auto i : g.members) colors_[i] = rgb_level;
+      return;
+    }
+    for (size_t i = 0; i < lights_.size(); ++i)
+      if (lights_[i] == source) colors_[i] = rgb_level;
+  }
+
+  // v1: up to eight named RRGGBBLL values followed by named membership masks.
+  std::string display_frame() const {
+    if (lights_.empty() || lights_.size() > 8) return "";
+    std::string frame = "v1;";
+    char hex[10];
+    for (size_t i = 0; i < lights_.size(); ++i) {
+      std::snprintf(hex, sizeof(hex), "%08X;", unsigned(colors_[i]));
+      frame += lights_[i]->display_key;
+      frame += '=';
+      frame += hex;
+    }
+    for (const auto &g : groups_) {
+      unsigned mask = 0;
+      for (auto i : g.members) mask |= 1u << i;
+      std::snprintf(hex, sizeof(hex), "%02X;", mask);
+      frame += g.target->display_key;
+      frame += '=';
+      frame += hex;
+    }
+    return frame.size() <= 255 ? frame : "";
   }
 
   // Commit only accepted commands. On queue overflow restore the prior projection.

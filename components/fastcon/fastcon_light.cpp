@@ -88,6 +88,19 @@ namespace esphome
             ESP_LOGD("fastcon.sync", "TX %s %u -> %s mode=%u queued=%d",
                      is_group_ ? "group" : "light", light_id_, is_on ? "ON" : "OFF",
                      static_cast<unsigned>(state->current_values.get_color_mode()), accepted);
+            if (accepted) {
+                unsigned r = 255, g = 255, b = 255;
+                if (light_data.size() >= 6) {
+                    if (light_data[4] || light_data[5]) {
+                        const unsigned k = 255u * light_data[5] / (light_data[4] + light_data[5]);
+                        r = 255 - 36*k/255; g = 170 + 67*k/255; b = 94 + 161*k/255;
+                    } else if (light_data[1] || light_data[2] || light_data[3]) {
+                        r = light_data[2]; g = light_data[3]; b = light_data[1];
+                    }
+                }
+                unsigned level = std::max(1u, (light_data[0] & 127u) * 255 / 127);
+                this->controller_->groups.record_color(this, is_on ? (r<<24 | g<<16 | b<<8 | level) : 0u);
+            }
             this->controller_->groups.apply(this, is_on, accepted);
 #ifdef ESPHOME_LOG_HAS_DEBUG
             char summary[160]{};

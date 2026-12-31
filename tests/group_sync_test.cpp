@@ -3,6 +3,7 @@
 #include <cstdio>
 
 struct Output {
+  const char *display_key = "";
   bool on = false;
   bool busy = false;
   unsigned attempts = 0;
@@ -15,6 +16,18 @@ struct Output {
 };
 
 int main() {
+  {
+    Output a, b, all, left;
+    a.display_key="l1"; b.display_key="r1"; all.display_key="llum"; left.display_key="luz_1";
+    esphome::fastcon::GroupSync<Output> view;
+    view.add(&all,&a); view.add(&all,&b); view.add(&left,&a);
+    view.record_color(&all, 0xFF000080);
+    assert(view.display_frame()=="v1;l1=FF000080;r1=FF000080;llum=03;luz_1=01;");
+    view.record_color(&left, 0x0000FFFF);
+    view.record_color(&b, 0x00FF0040);
+    assert(view.display_frame()=="v1;l1=0000FFFF;r1=00FF0040;llum=03;luz_1=01;");
+    assert(!a.attempts && !b.attempts);
+  }
   // Synthetic 2 x 4 grid (top row bits 0,1,4,5; bottom row 2,3,6,7).
   constexpr unsigned masks[] = {255,15,240,3,12,48,192,51,204,5,10,80,160,153,102,165,90,129,36};
   Output nodes[27];

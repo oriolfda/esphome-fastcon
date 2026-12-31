@@ -199,6 +199,15 @@ text:
 
 text_sensor:
   - platform: template
+    name: "QA Colors pantalla"
+    id: fc_display_colors
+    entity_category: diagnostic
+    update_interval: 500ms
+    lambda: |-
+      auto frame = id(fastcon_controller).groups.display_frame();
+      if (frame.empty() || frame == id(fc_display_colors).state) return {};
+      return frame;
+  - platform: template
     name: "QA Horaris Luz 1"
     id: fc_reason1
     entity_category: diagnostic

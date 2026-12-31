@@ -25,6 +25,8 @@ namespace esphome
 
             FastconLight(uint8_t light_id) : light_id_(light_id) {}
     
+            const char *display_key = "";
+            void set_display_key(const char *key) { display_key = key; }
             void setup() override;
             void bind_state(light::LightState *s) { state_ = s; }
             void dawn_off() {
