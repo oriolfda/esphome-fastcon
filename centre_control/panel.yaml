@@ -134,7 +134,7 @@ switch:
 globals:
   - id: scene_is_lighting
     type: 'std::array<bool, 6>'
-    initial_value: '{}'
+    initial_value: 'std::array<bool, 6>{}'
     restore_value: false
   - id: active_scene_slot
     type: int
