@@ -6,6 +6,23 @@
 using namespace esphome::fastcon;
 int main() {
   {
+    CircuitPresence left, right;
+    left.link_tick(true,100,30000);
+    right.link_tick(false,100,30000);
+    assert(left.state==1 && right.state==-1);
+    assert(!GattWatch::accept(false,true,false));
+    GattWatch r;
+    if (GattWatch::accept(false,right.state<0,true)) r.offer(1,22,0,200);
+    right.link_tick(r.powered(),200,30000);
+    assert(right.state==1 && right.publish && !right.schedule_due() && r.ready(200));
+    assert(!GattWatch::accept(false,false,true));
+    assert(GattWatch::accept(true,false,false));
+    r.up=true;
+    r.lost(5000);
+    right.link_tick(r.powered(),5000,30000);
+    assert(right.state==0 && right.publish && !GattWatch::accept(false,right.state<0,true));
+  }
+  {
     GattTurns turns;
     assert(turns.pick(0,true,false,true)==-1);
     assert(turns.pick(100,true,true,true)==0);

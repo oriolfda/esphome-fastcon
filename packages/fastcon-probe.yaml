@@ -104,8 +104,17 @@ esp32_ble_tracker:
                   const auto &s=x.get_scan_result();
                   using esphome::fastcon::GattWatch;
                   unsigned a=s.adv_data_len, b=s.scan_rsp_len;
-                  if(a+b<=sizeof(s.ble_adv) && (GattWatch::mesh(s.ble_adv,a) || GattWatch::mesh(s.ble_adv+a,b)))
-                    id(fastcon_controller).watches[i].offer(j,air,uint8_t(s.ble_addr_type),millis());
+                  const bool proxy = a+b<=sizeof(s.ble_adv) &&
+                    (GattWatch::mesh(s.ble_adv,a) || GattWatch::mesh(s.ble_adv+a,b));
+                  const bool connectable = s.ble_evt_type == ESP_BLE_EVT_CONN_ADV;
+                  auto &watch = id(fastcon_controller).watches[i];
+                  if(GattWatch::accept(proxy,m.line[i].state<0 || watch.returned,connectable)) {
+                    const bool first = !watch.powered();
+                    watch.offer(j,air,uint8_t(s.ble_addr_type),millis());
+                    if(first && watch.powered())
+                      ESP_LOGI("fc.power","I%d %c%u ON per %s",i+1,i?'R':'L',j+1,
+                               proxy?"Mesh":"MAC connectable inicial");
+                  }
                 }
               auto &link = id(fastcon_controller).link_test;
               if (link.stage == esphome::fastcon::GattTrial::LISTEN && m.mac.valid) {
@@ -1028,6 +1037,12 @@ interval:
             const int previous=line.state;
             if (id(fc_dual).state) {
               auto &watch=id(fastcon_controller).watches[i];
+              static uint32_t last_diag[2]{};
+              if(line.state<0 && !watch.powered() && now-last_diag[i]>=30000) {
+                last_diag[i]=now;
+                ESP_LOGI("fc.power","I%d pendent, RX total %lu, %s",i+1,
+                         (unsigned long)m.mac.packets,m.mac.report(i,now).c_str());
+              }
               line.link_tick(watch.powered(), now, uint32_t(id(fc_timeout).state * 1000));
             } else line.tick(now, detect, uint32_t(id(fc_timeout).state * 1000), m.background(now, line.last), uint32_t(id(fc_slow).state * 1000));
             const bool on = line.state == 1;
