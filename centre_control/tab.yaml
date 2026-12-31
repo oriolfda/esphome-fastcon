@@ -1,0 +1,13 @@
+button:
+  x: ${px}
+  y: 29
+  width: ${w}
+  height: 38
+  pad_all: 0
+  radius: 9
+  shadow_width: 0
+  bg_color: ${shade}
+  on_click:
+    - lvgl.page.show: ${dest}
+  widgets:
+    - label: {align: CENTER, text: "${caption}", text_color: 0xFFFFFF}

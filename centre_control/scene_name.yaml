@@ -1,0 +1,26 @@
+platform: homeassistant
+id: scene_name_${slot}
+entity_id: scene.cc_ambient_${slot}
+attribute: friendly_name
+internal: true
+on_value:
+  - lvgl.label.update:
+      id: scene_label_${slot}
+      text: !lambda |-
+        if (x.empty() || x == "unavailable" || x == "unknown") return std::string("Ambient ${slot}");
+        // Built-in Montserrat has basic Latin glyphs only.
+        std::string label;
+        for (size_t i = 0; i < x.size(); ++i) {
+          const unsigned char c = x[i];
+          if (c >= 32 && c < 127) label += char(c);
+          else if (c == 0xc3 && i+1 < x.size()) {
+            const unsigned char v = x[++i] & 0x1f;
+            label += v <= 5 ? 'a' : v == 7 ? 'c' : v <= 11 ? 'e' : v <= 15 ? 'i' :
+                     v == 17 ? 'n' : v <= 22 ? 'o' : v <= 28 ? 'u' : '?';
+          }
+        }
+        return label.empty() ? std::string("Ambient ${slot}") : label;
+      text_color: !lambda 'return lv_color_hex(x.empty() || x == "unavailable" || x == "unknown" ? 0x8593A5 : 0xFFFFFF);'
+  - lvgl.widget.update:
+      id: scene_btn_${slot}
+      bg_color: !lambda 'return lv_color_hex(x.empty() || x == "unavailable" || x == "unknown" ? 0x273446 : 0x54449A);'

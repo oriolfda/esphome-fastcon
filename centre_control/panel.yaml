@@ -32,6 +32,12 @@ sensor:
   - !include {file: brightness.yaml, vars: {key: llum}}
   - !include {file: brightness.yaml, vars: {key: luz_2}}
 text_sensor:
+  - !include {file: scene_name.yaml, vars: {slot: 1}}
+  - !include {file: scene_name.yaml, vars: {slot: 2}}
+  - !include {file: scene_name.yaml, vars: {slot: 3}}
+  - !include {file: scene_name.yaml, vars: {slot: 4}}
+  - !include {file: scene_name.yaml, vars: {slot: 5}}
+  - !include {file: scene_name.yaml, vars: {slot: 6}}
   - platform: wifi_info
     ip_address:
       id: panel_ip
@@ -156,42 +162,10 @@ lvgl:
     - id: page_0
       bg_color: 0x101A29
       widgets:
-        - button:
-            x: 7
-            y: 29
-            width: 98
-            height: 38
-            radius: 9
-            shadow_width: 0
-            bg_color: 0x116A69
-            on_click:
-              - lvgl.page.show: page_0
-            widgets:
-              - label: {align: CENTER, text: "Llums", text_color: 0xFFFFFF}
-        - button:
-            x: 111
-            y: 29
-            width: 98
-            height: 38
-            radius: 9
-            shadow_width: 0
-            bg_color: 0x1B293B
-            on_click:
-              - lvgl.page.show: page_1
-            widgets:
-              - label: {align: CENTER, text: "Grups", text_color: 0xFFFFFF}
-        - button:
-            x: 215
-            y: 29
-            width: 98
-            height: 38
-            radius: 9
-            shadow_width: 0
-            bg_color: 0x1B293B
-            on_click:
-              - lvgl.page.show: page_2
-            widgets:
-              - label: {align: CENTER, text: "Zones", text_color: 0xFFFFFF}
+        - !include {file: tab.yaml, vars: {dest: page_0, caption: "Llums", px: 7, w: 68, shade: "0x116A69"}}
+        - !include {file: tab.yaml, vars: {dest: page_1, caption: "Grups", px: 80, w: 68, shade: "0x1B293B"}}
+        - !include {file: tab.yaml, vars: {dest: page_2, caption: "Zones", px: 153, w: 68, shade: "0x1B293B"}}
+        - !include {file: tab.yaml, vars: {dest: page_3, caption: "Ambients", px: 226, w: 87, shade: "0x1B293B"}}
         - !include {file: tile.yaml, vars: {key: l1, caption: "L1", px: 7, py: 74, w: 72, h: 58}}
         - !include {file: tile.yaml, vars: {key: l2, caption: "L2", px: 85, py: 74, w: 72, h: 58}}
         - !include {file: tile.yaml, vars: {key: l3, caption: "L3", px: 7, py: 138, w: 72, h: 58}}
@@ -203,42 +177,10 @@ lvgl:
     - id: page_1
       bg_color: 0x101A29
       widgets:
-        - button:
-            x: 7
-            y: 29
-            width: 98
-            height: 38
-            radius: 9
-            shadow_width: 0
-            bg_color: 0x1B293B
-            on_click:
-              - lvgl.page.show: page_0
-            widgets:
-              - label: {align: CENTER, text: "Llums", text_color: 0xFFFFFF}
-        - button:
-            x: 111
-            y: 29
-            width: 98
-            height: 38
-            radius: 9
-            shadow_width: 0
-            bg_color: 0x116A69
-            on_click:
-              - lvgl.page.show: page_1
-            widgets:
-              - label: {align: CENTER, text: "Grups", text_color: 0xFFFFFF}
-        - button:
-            x: 215
-            y: 29
-            width: 98
-            height: 38
-            radius: 9
-            shadow_width: 0
-            bg_color: 0x1B293B
-            on_click:
-              - lvgl.page.show: page_2
-            widgets:
-              - label: {align: CENTER, text: "Zones", text_color: 0xFFFFFF}
+        - !include {file: tab.yaml, vars: {dest: page_0, caption: "Llums", px: 7, w: 68, shade: "0x1B293B"}}
+        - !include {file: tab.yaml, vars: {dest: page_1, caption: "Grups", px: 80, w: 68, shade: "0x116A69"}}
+        - !include {file: tab.yaml, vars: {dest: page_2, caption: "Zones", px: 153, w: 68, shade: "0x1B293B"}}
+        - !include {file: tab.yaml, vars: {dest: page_3, caption: "Ambients", px: 226, w: 87, shade: "0x1B293B"}}
         - !include {file: tile.yaml, vars: {key: lh1, caption: "LH1", px: 7, py: 74, w: 72, h: 58}}
         - !include {file: tile.yaml, vars: {key: lh2, caption: "LH2", px: 85, py: 74, w: 72, h: 58}}
         - !include {file: tile.yaml, vars: {key: rh1, caption: "RH1", px: 163, py: 74, w: 72, h: 58}}
@@ -250,42 +192,10 @@ lvgl:
     - id: page_2
       bg_color: 0x101A29
       widgets:
-        - button:
-            x: 7
-            y: 29
-            width: 98
-            height: 38
-            radius: 9
-            shadow_width: 0
-            bg_color: 0x1B293B
-            on_click:
-              - lvgl.page.show: page_0
-            widgets:
-              - label: {align: CENTER, text: "Llums", text_color: 0xFFFFFF}
-        - button:
-            x: 111
-            y: 29
-            width: 98
-            height: 38
-            radius: 9
-            shadow_width: 0
-            bg_color: 0x1B293B
-            on_click:
-              - lvgl.page.show: page_1
-            widgets:
-              - label: {align: CENTER, text: "Grups", text_color: 0xFFFFFF}
-        - button:
-            x: 215
-            y: 29
-            width: 98
-            height: 38
-            radius: 9
-            shadow_width: 0
-            bg_color: 0x116A69
-            on_click:
-              - lvgl.page.show: page_2
-            widgets:
-              - label: {align: CENTER, text: "Zones", text_color: 0xFFFFFF}
+        - !include {file: tab.yaml, vars: {dest: page_0, caption: "Llums", px: 7, w: 68, shade: "0x1B293B"}}
+        - !include {file: tab.yaml, vars: {dest: page_1, caption: "Grups", px: 80, w: 68, shade: "0x1B293B"}}
+        - !include {file: tab.yaml, vars: {dest: page_2, caption: "Zones", px: 153, w: 68, shade: "0x116A69"}}
+        - !include {file: tab.yaml, vars: {dest: page_3, caption: "Ambients", px: 226, w: 87, shade: "0x1B293B"}}
         - !include {file: tile.yaml, vars: {key: v1, caption: "V1", px: 7, py: 74, w: 72, h: 58}}
         - !include {file: tile.yaml, vars: {key: v2, caption: "V2", px: 85, py: 74, w: 72, h: 58}}
         - !include {file: tile.yaml, vars: {key: v3, caption: "V3", px: 163, py: 74, w: 72, h: 58}}
@@ -294,3 +204,16 @@ lvgl:
         - !include {file: tile.yaml, vars: {key: z2, caption: "Z2", px: 85, py: 138, w: 72, h: 58}}
         - !include {file: tile.yaml, vars: {key: centro, caption: "Centre", px: 163, py: 138, w: 72, h: 58}}
         - !include {file: tile.yaml, vars: {key: esquinas, caption: "Cantons", px: 241, py: 138, w: 72, h: 58}}
+    - id: page_3
+      bg_color: 0x101A29
+      widgets:
+        - !include {file: tab.yaml, vars: {dest: page_0, caption: "Llums", px: 7, w: 68, shade: "0x1B293B"}}
+        - !include {file: tab.yaml, vars: {dest: page_1, caption: "Grups", px: 80, w: 68, shade: "0x1B293B"}}
+        - !include {file: tab.yaml, vars: {dest: page_2, caption: "Zones", px: 153, w: 68, shade: "0x1B293B"}}
+        - !include {file: tab.yaml, vars: {dest: page_3, caption: "Ambients", px: 226, w: 87, shade: "0x116A69"}}
+        - !include {file: scene_tile.yaml, vars: {slot: 1, px: 7, py: 74}}
+        - !include {file: scene_tile.yaml, vars: {slot: 2, px: 111, py: 74}}
+        - !include {file: scene_tile.yaml, vars: {slot: 3, px: 215, py: 74}}
+        - !include {file: scene_tile.yaml, vars: {slot: 4, px: 7, py: 138}}
+        - !include {file: scene_tile.yaml, vars: {slot: 5, px: 111, py: 138}}
+        - !include {file: scene_tile.yaml, vars: {slot: 6, px: 215, py: 138}}

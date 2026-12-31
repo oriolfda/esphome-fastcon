@@ -1,0 +1,39 @@
+button:
+  id: scene_btn_${slot}
+  x: ${px}
+  y: ${py}
+  width: 98
+  height: 58
+  radius: 11
+  pad_all: 0
+  shadow_width: 0
+  bg_color: 0x273446
+  pressed:
+    bg_color: 0x116A69
+  widgets:
+    - label:
+        id: scene_label_${slot}
+        width: 92
+        align: CENTER
+        text_align: CENTER
+        long_mode: DOT
+        height: 38
+        text: "Ambient ${slot}"
+        text_color: 0x8593A5
+  on_click:
+    - if:
+        condition:
+          and:
+            - api.connected:
+                state_subscription_only: true
+            - lambda: |-
+                const auto &name = id(scene_name_${slot}).state;
+                return !id(wake_touch) && id(backlight).remote_values.is_on() &&
+                       !name.empty() && name != "unavailable" && name != "unknown";
+        then:
+          - homeassistant.action:
+              action: scene.turn_on
+              data:
+                entity_id: scene.cc_ambient_${slot}
+              on_error:
+                - logger.log: "No s'ha pogut activar scene.cc_ambient_${slot}"

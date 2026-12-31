@@ -30,3 +30,25 @@ Després de validar, instal·la per USB si la placa no té OTA. A HA afegeix la 
 ## Bateria
 
 La lectura de GPIO34 conserva el factor 2 i la corba de l’antic panell. El percentatge és aproximat. El signe + i Battery Charging indiquen una pujada de tensió estimada durant 30 s amb retroil·luminació estable després de 20 s de marge. No mesuren la connexió USB. El LED indica vermell per sota del 50%, blau des del 50% i verd al 100% quan es detecta aquesta pujada. Sense lectura plausible apareix --%. No es pot distingir sempre una placa alimentada només per USB. La comprovació de 3,3 V només apaga la retroil·luminació.
+
+## Ambients
+
+La quarta pestanya activa sis escenes natives de Home Assistant amb scene.turn_on.
+A Configuració → Automatitzacions i escenes → Escenes crea una escena o edita'n
+una d'existent. Tria les entitats i desa els seus estats. A Configuració →
+Dispositius i serveis → Entitats comprova l'identificador. El nom visible és lliure.
+
+| Posició | Identificador |
+|---|---|
+| 1 | scene.cc_ambient_1 |
+| 2 | scene.cc_ambient_2 |
+| 3 | scene.cc_ambient_3 |
+| 4 | scene.cc_ambient_4 |
+| 5 | scene.cc_ambient_5 |
+| 6 | scene.cc_ambient_6 |
+
+Per evitar canviar referències d'altres automatitzacions, crea una escena nova
+si l'existent ja està en ús. No cal editar YAML ni recompilar per canviar noms
+o estats. Els botons sense nom rebut queden atenuats. Els accents es mostren
+simplificats. Evita incloure alhora un grup i els seus membres amb ordres oposades.
+Una escena s'activa amb un toc i es pot tornar a aplicar. No té estat ON/OFF.
