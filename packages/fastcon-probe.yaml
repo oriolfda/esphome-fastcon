@@ -1,3 +1,6 @@
+substitutions:
+  fastcon_hide_tools: "true"
+
 # Optional QA probe. Merge into an existing esp32_ble_tracker.
 # Press once per 30 s sample. Device numbers last until reboot.
 globals:
@@ -194,6 +197,7 @@ text_sensor:
     update_interval: never
   - platform: template
     name: "QA GATT Estat"
+    internal: ${fastcon_hide_tools}
     entity_category: diagnostic
     update_interval: 1s
     lambda: |-
@@ -202,36 +206,43 @@ text_sensor:
       return id(fastcon_controller).link_test.status;
   - platform: template
     name: "QA Prova RX Estat"
+    internal: ${fastcon_hide_tools}
     entity_category: diagnostic
     update_interval: 1s
     lambda: 'return id(fastcon_controller).trial.status();'
   - platform: template
     name: "QA Prova RX Luz 1"
+    internal: ${fastcon_hide_tools}
     entity_category: diagnostic
     update_interval: 1s
     lambda: 'return id(fastcon_controller).trial.report(0);'
   - platform: template
     name: "QA Prova RX Luz 2"
+    internal: ${fastcon_hide_tools}
     entity_category: diagnostic
     update_interval: 1s
     lambda: 'return id(fastcon_controller).trial.report(1);'
   - platform: template
     name: "QA BLE Recepcio"
+    internal: ${fastcon_hide_tools}
     entity_category: diagnostic
     update_interval: 5s
     lambda: 'return id(fastcon_controller).power.mac.summary(millis());'
   - platform: template
     name: "QA MAC Luz 1"
+    internal: ${fastcon_hide_tools}
     entity_category: diagnostic
     update_interval: 5s
     lambda: 'return id(fastcon_controller).power.mac.report(0, millis());'
   - platform: template
     name: "QA MAC Luz 2"
+    internal: ${fastcon_hide_tools}
     entity_category: diagnostic
     update_interval: 5s
     lambda: 'return id(fastcon_controller).power.mac.report(1, millis());'
   - platform: template
     name: "QA BLE Senyal Luz 1"
+    internal: ${fastcon_hide_tools}
     entity_category: diagnostic
     update_interval: 1s
     lambda: |-
@@ -259,6 +270,7 @@ text_sensor:
       return std::string(buf);
   - platform: template
     name: "QA BLE Senyal Luz 2"
+    internal: ${fastcon_hide_tools}
     entity_category: diagnostic
     update_interval: 1s
     lambda: |-
@@ -286,6 +298,7 @@ text_sensor:
       return std::string(buf);
   - platform: template
     name: "QA BLE Calibratge"
+    internal: ${fastcon_hide_tools}
     update_interval: 5s
     lambda: |-
       if (id(fc_dual).state) return std::string(id(fc_monitor).state ? "Monitor GATT" : "GATT en pausa");
@@ -304,58 +317,72 @@ text_sensor:
       return std::string(id(fc_auto).state ? "Calibrats - horaris actius" : "Calibrats - monitor actiu");
   - platform: template
     name: "QA BLE Prova"
+    internal: ${fastcon_hide_tools}
     id: fc_trial_status
     update_interval: never
   - platform: template
     name: "QA BLE Estat"
+    internal: ${fastcon_hide_tools}
     id: fc_ble_estat
     update_interval: never
   - platform: template
     name: "QA BLE A1"
+    internal: ${fastcon_hide_tools}
     id: fc_ble_a1
     update_interval: never
   - platform: template
     name: "QA BLE A2"
+    internal: ${fastcon_hide_tools}
     id: fc_ble_a2
     update_interval: never
   - platform: template
     name: "QA BLE B1"
+    internal: ${fastcon_hide_tools}
     id: fc_ble_b1
     update_interval: never
   - platform: template
     name: "QA BLE B2"
+    internal: ${fastcon_hide_tools}
     id: fc_ble_b2
     update_interval: never
   - platform: template
     name: "QA BLE C1"
+    internal: ${fastcon_hide_tools}
     id: fc_ble_c1
     update_interval: never
   - platform: template
     name: "QA BLE C2"
+    internal: ${fastcon_hide_tools}
     id: fc_ble_c2
     update_interval: never
   - platform: template
     name: "QA BLE D1"
+    internal: ${fastcon_hide_tools}
     id: fc_ble_d1
     update_interval: never
   - platform: template
     name: "QA BLE D2"
+    internal: ${fastcon_hide_tools}
     id: fc_ble_d2
     update_interval: never
   - platform: template
     name: "QA BLE E1"
+    internal: ${fastcon_hide_tools}
     id: fc_ble_e1
     update_interval: never
   - platform: template
     name: "QA BLE E2"
+    internal: ${fastcon_hide_tools}
     id: fc_ble_e2
     update_interval: never
   - platform: template
     name: "QA BLE F1"
+    internal: ${fastcon_hide_tools}
     id: fc_ble_f1
     update_interval: never
   - platform: template
     name: "QA BLE F2"
+    internal: ${fastcon_hide_tools}
     id: fc_ble_f2
     update_interval: never
 
@@ -369,6 +396,7 @@ esphome:
 select:
   - platform: template
     name: "QA GATT Bombeta"
+    internal: ${fastcon_hide_tools}
     id: fc_gatt_target
     options: ["Auto", "L1", "L2", "L3", "L4", "R1", "R2", "R3", "R4"]
     initial_option: "Auto"
@@ -416,6 +444,7 @@ select:
             }
   - platform: template
     name: "QA Hora de prova"
+    internal: ${fastcon_hide_tools}
     id: fc_test_hour
     optimistic: true
     restore_value: false
@@ -580,6 +609,7 @@ script:
 switch:
   - platform: template
     name: "QA GATT Permanent"
+    entity_category: config
     id: fc_dual
     optimistic: true
     restore_mode: RESTORE_DEFAULT_OFF
@@ -589,6 +619,7 @@ switch:
       - lambda: 'id(fastcon_controller).power.reset(millis());'
   - platform: template
     name: "QA Usar MAC"
+    entity_category: config
     id: fc_use_mac
     optimistic: true
     restore_mode: RESTORE_DEFAULT_OFF
@@ -598,6 +629,7 @@ switch:
       - lambda: 'id(fastcon_controller).power.reset(millis());'
   - platform: template
     name: "QA BLE Monitor"
+    entity_category: config
     id: fc_monitor
     optimistic: true
     restore_mode: RESTORE_DEFAULT_OFF
@@ -611,12 +643,14 @@ switch:
     restore_mode: RESTORE_DEFAULT_OFF
   - platform: template
     name: "QA Alternativa L2"
+    internal: ${fastcon_hide_tools}
     id: fc_fallback
     optimistic: true
     restore_mode: RESTORE_DEFAULT_ON
   - platform: template
     id: fc_trial_enabled
     name: "QA BLE Experimental"
+    internal: ${fastcon_hide_tools}
     optimistic: true
     restore_mode: ALWAYS_OFF
     turn_off_action:
@@ -628,6 +662,7 @@ switch:
 button:
   - platform: template
     name: "QA GATT Inicia"
+    internal: ${fastcon_hide_tools}
     on_press:
       - lambda: |-
           auto &link = id(fastcon_controller).link_test;
@@ -642,12 +677,14 @@ button:
           else link.arm(id(fc_gatt_target).active_index().value_or(0), millis());
   - platform: template
     name: "QA GATT Atura"
+    internal: ${fastcon_hide_tools}
     on_press:
       - lambda: |-
           if (id(fastcon_controller).link_test.tick(millis(),false,false,true))
             id(fc_gatt).disconnect();
   - platform: template
     name: "QA Inicia prova RX"
+    internal: ${fastcon_hide_tools}
     on_press:
       - lambda: |-
           if (id(fc_monitor).state || id(fc_auto).state || id(fc_trial_enabled).state || id(fc_trial_phase) || id(fc_probe_active))
@@ -655,10 +692,12 @@ button:
           else if (!id(fastcon_controller).link_test.active()) id(fastcon_controller).arm_trial();
   - platform: template
     name: "QA Atura prova RX"
+    internal: ${fastcon_hide_tools}
     on_press:
       - lambda: 'if (id(fastcon_controller).trial.active()) id(fastcon_controller).trial.stop("Manual");'
   - platform: template
     name: "QA BLE Luz 1"
+    internal: ${fastcon_hide_tools}
     on_press:
       - if:
           condition:
@@ -669,6 +708,7 @@ button:
                 side: 1
   - platform: template
     name: "QA BLE Luz 2"
+    internal: ${fastcon_hide_tools}
     on_press:
       - if:
           condition:
@@ -679,10 +719,12 @@ button:
                 side: 2
   - platform: template
     name: "QA BLE Reset"
+    internal: ${fastcon_hide_tools}
     on_press:
       - script.execute: fc_probe_reset
   - platform: template
     name: "QA BLE 30s"
+    internal: ${fastcon_hide_tools}
     on_press:
       - if:
           condition:
@@ -755,6 +797,7 @@ time:
 number:
   - platform: template
     name: "QA GATT Timeout"
+    internal: ${fastcon_hide_tools}
     id: fc_supervision
     optimistic: true
     restore_value: true
@@ -765,6 +808,7 @@ number:
     unit_of_measurement: s
   - platform: template
     name: "QA Inici nit"
+    entity_category: config
     id: fc_night
     min_value: 0
     max_value: 23
@@ -775,6 +819,7 @@ number:
     mode: box
   - platform: template
     name: "QA Inici mati"
+    entity_category: config
     id: fc_morning
     min_value: 0
     max_value: 23
@@ -785,6 +830,7 @@ number:
     mode: box
   - platform: template
     name: "QA Inici dia"
+    entity_category: config
     id: fc_day
     min_value: 0
     max_value: 23
@@ -795,6 +841,7 @@ number:
     mode: box
   - platform: template
     name: "QA OFF irregular segons"
+    internal: ${fastcon_hide_tools}
     id: fc_slow
     min_value: 60
     max_value: 300
@@ -805,6 +852,7 @@ number:
     mode: box
   - platform: template
     name: "QA Deteccio OFF segons"
+    internal: ${fastcon_hide_tools}
     id: fc_detect
     min_value: 2
     max_value: 20
@@ -815,6 +863,7 @@ number:
     mode: box
   - platform: template
     name: "QA Espera OFF segons"
+    internal: ${fastcon_hide_tools}
     id: fc_timeout
     min_value: 30
     max_value: 180
@@ -825,6 +874,7 @@ number:
     mode: box
   - platform: template
     name: "QA Brillantor normal"
+    entity_category: config
     id: fc_level
     min_value: 1
     max_value: 100
@@ -835,6 +885,7 @@ number:
     mode: box
   - platform: template
     name: "QA Brillantor mati"
+    entity_category: config
     id: fc_low
     min_value: 1
     max_value: 100

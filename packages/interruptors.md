@@ -1,3 +1,23 @@
+## Vista diària de fastcon-qa
+
+A Controls hi ha els llums, els grups i QA Horaris. A Sensors hi ha les dues
+alimentacions. A Configuració es mantenen les hores, les brillantors, les
+fonts d’alimentació, les MAC, Usar MAC, BLE Monitor i GATT Permanent.
+A Diagnòstic es pot consultar el darrer resultat dels horaris de cada circuit.
+
+Els ID, temporitzadors tècnics, proves i traces són interns. Continuen
+funcionant a l’ESP. Si alguna automatització externa en depèn o necessites
+les eines de manteniment, afegeix aquesta opció a les substitucions del
+YAML local abans de compilar (conserva les altres substitucions).
+
+```yaml
+substitutions:
+  fastcon_hide_tools: "false"
+```
+
+Per tornar a la vista diària elimina aquesta línia i torna a instal·lar
+el firmware. Les instruccions de prova següents pressuposen la vista completa.
+
 # Prova dels interruptors de Luz 1 i Luz 2
 
 Aquest paquet opcional per al menjador necessita fastcon_controller, l2, r2, luz_1 i luz_2,

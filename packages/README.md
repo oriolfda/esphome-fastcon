@@ -4,6 +4,8 @@ Include a package per RGBCW light or group. Use a unique target and label for ea
 See tests/fastcon-qa.yaml for a compile-only example with a dummy mesh key.
 Keep your own network credentials, mesh key and room mappings outside Git.
 
+To expose address editors and QA tools in Home Assistant, set `fastcon_hide_tools: "false"` under `substitutions` in the device YAML and rebuild.
+
 The config number restores its last saved value at boot. Its initial value is a
 fallback, not an override. Changing it redirects subsequent light writes without
 sending a test command. Already queued writes may still reach the old address.

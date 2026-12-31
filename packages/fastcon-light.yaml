@@ -1,3 +1,6 @@
+substitutions:
+  fastcon_hide_tools: "true"
+
 light:
   - platform: fastcon
     name: ${label}
@@ -10,6 +13,7 @@ number:
   - platform: template
     name: ${label} ID
     id: ${target}_address
+    internal: ${fastcon_hide_tools}
     entity_category: config
     mode: box
     min_value: 1
