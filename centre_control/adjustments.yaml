@@ -39,7 +39,7 @@ obj:
         on_click:
           - if:
               condition:
-                lvgl.widget.is_hidden: palette
+                lambda: 'return lv_obj_has_flag(id(palette), LV_OBJ_FLAG_HIDDEN);'
               then:
                 - lvgl.widget.show: palette
                 - lvgl.label.update: {id: mode_text, text: "Blancs"}
