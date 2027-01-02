@@ -1,0 +1,41 @@
+substitutions:
+  mac_l1: "E87072686510"
+  mac_l2: "E87072686511"
+  mac_l3: "E87072686512"
+  mac_l4: "E87072686513"
+  mac_r1: "E87072686514"
+  mac_r2: "E87072686515"
+  mac_r3: "E87072686516"
+  mac_r4: "E87072686517"
+
+esphome:
+  name: fastcon-monitor
+  friendly_name: FastCon Monitor
+
+esp32:
+  board: esp32dev
+  framework:
+    type: arduino
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+api:
+  encryption:
+    key: !secret fastcon_monitor_api_key
+
+ota:
+  - platform: esphome
+    password: !secret fastcon_monitor_ota
+
+logger:
+  level: INFO
+
+packages:
+  observer:
+    url: https://github.com/oriolfda/esphome-fastcon
+    ref: fastcon_monitor
+    refresh: 0s
+    files:
+      - packages/fastcon-monitor.yaml
