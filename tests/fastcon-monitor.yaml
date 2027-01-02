@@ -1,0 +1,24 @@
+substitutions:
+  mac_l1: "E87072686510"
+  mac_l2: "E87072686511"
+  mac_l3: "E87072686512"
+  mac_l4: "E87072686513"
+  mac_r1: "E87072686514"
+  mac_r2: "E87072686515"
+  mac_r3: "E87072686516"
+  mac_r4: "E87072686517"
+esphome:
+  name: fastcon-monitor-test
+esp32:
+  board: esp32dev
+  framework:
+    type: arduino
+wifi:
+  ssid: "test-network"
+  password: "example-test-only"
+api:
+logger:
+ota:
+  - platform: esphome
+packages:
+  monitor: !include ../packages/fastcon-monitor.yaml

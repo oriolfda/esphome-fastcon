@@ -1,0 +1,205 @@
+# Standalone observer. No FastCon transmitter, mesh key or HA actions.
+globals:
+  - id: targets
+    type: 'std::array<uint64_t, 8>'
+    initial_value: 'std::array<uint64_t, 8>{{0x${mac_l1}ULL, 0x${mac_l2}ULL, 0x${mac_l3}ULL, 0x${mac_l4}ULL, 0x${mac_r1}ULL, 0x${mac_r2}ULL, 0x${mac_r3}ULL, 0x${mac_r4}ULL}}'
+  - id: seen
+    type: 'std::array<uint32_t, 8>'
+    initial_value: 'std::array<uint32_t, 8>{}'
+  - id: addr_types
+    type: 'std::array<uint8_t, 8>'
+    initial_value: 'std::array<uint8_t, 8>{}'
+  - id: air_mac
+    type: 'std::array<uint64_t, 8>'
+    initial_value: 'std::array<uint64_t, 8>{}'
+  - id: mesh_seen
+    type: 'std::array<uint32_t, 2>'
+    initial_value: 'std::array<uint32_t, 2>{}'
+
+ble_client:
+  - id: left_link
+    mac_address: "02:00:00:00:00:01"
+    auto_connect: false
+  - id: right_link
+    mac_address: "02:00:00:00:00:02"
+    auto_connect: false
+
+esp32_ble_tracker:
+  scan_parameters:
+    interval: 120ms
+    window: 80ms
+    active: true
+  on_ble_advertise:
+    - then:
+        - lambda: |-
+            uint64_t air=0, inv=0;
+            for (int j=0;j<6;++j) {
+              air=(air<<8)|x.address()[j];
+              inv=(inv<<8)|x.address()[5-j];
+            }
+            int target=-1;
+            for(int j=0;j<8;++j) {
+              if(id(targets)[j]!=air && id(targets)[j]!=inv) continue;
+              if(target>=0) return;
+              target=j;
+            }
+            if(target<0) return;
+            const auto &s=x.get_scan_result();
+            if(s.ble_addr_type>1) return;
+            const auto now=millis();
+            id(seen)[target]=now;
+            id(air_mac)[target]=air;
+            id(addr_types)[target]=s.ble_addr_type;
+            auto mesh=[](const uint8_t *p, unsigned n) {
+              while(n) {
+                unsigned len=*p++;
+                if(!len || len>=n) break;
+                if((p[0]==8 || p[0]==9) && len>=6 && !memcmp(p+1,"MESH_",5)) return true;
+                if(p[0]==0x16 && len>=3 && p[1]==0x28 && p[2]==0x18) return true;
+                if(p[0]==2 || p[0]==3)
+                  for(unsigned j=1;j+1<len;j+=2) if(p[j]==0x28 && p[j+1]==0x18) return true;
+                n-=len+1; p+=len;
+              }
+              return false;
+            };
+            unsigned a=s.adv_data_len, b=s.scan_rsp_len;
+            if(a+b<=sizeof(s.ble_adv) && (mesh(s.ble_adv,a)||mesh(s.ble_adv+a,b)))
+              id(mesh_seen)[target/4]=now;
+
+binary_sensor:
+  - platform: template
+    name: "I1"
+    id: power_left
+    device_class: power
+  - platform: template
+    name: "I2"
+    id: power_right
+    device_class: power
+
+debug:
+  update_interval: 30s
+sensor:
+  - platform: uptime
+    name: "Uptime"
+  - platform: debug
+    free:
+      name: "Heap lliure"
+    min_free:
+      name: "Heap minim"
+text_sensor:
+  - platform: debug
+    reset_reason:
+      name: "Motiu reinici"
+  - platform: template
+    id: status_left
+    name: "I1 GATT"
+    entity_category: diagnostic
+    update_interval: never
+  - platform: template
+    id: status_right
+    name: "I2 GATT"
+    entity_category: diagnostic
+    update_interval: never
+button:
+  - platform: restart
+    name: "Reinicia monitor"
+    entity_category: config
+
+interval:
+  - interval: 250ms
+    then:
+      - lambda: |-
+          // One active connection per circuit. Only one establishment at a time.
+          struct Line {
+            int state=-1, slot=-1, lost=-1, cursor=1;
+            bool pending=false, up=false, checking=false, failed=false, cancelling=false;
+            uint32_t started=0, loss=0, last_mesh=0, pause=0;
+            unsigned tries=0, count=0, tried=0;
+          };
+          static Line lines[2];
+          static int turn=0;
+          const uint32_t now=millis();
+          auto link=[](int i){return i?id(right_link):id(left_link);};
+          auto idle=[&](int i){return link(i)->state()==esphome::esp32_ble_tracker::ClientState::IDLE;};
+          auto publish=[&](int i,int value) {
+            auto &l=lines[i];
+            if(l.state==value) return;
+            l.state=value;
+            auto *sensor=i?id(power_right):id(power_left);
+            if(value<0) sensor->invalidate_state();
+            else sensor->publish_state(value==1);
+            ESP_LOGI("monitor","I%d estat %d",i+1,value);
+          };
+          for(int i=0;i<2;++i) {
+            auto &l=lines[i];
+            auto *client=link(i);
+            if(client->connected() && !l.cancelling) {
+              if(!l.up) {
+                l.up=true; l.pending=l.checking=l.failed=false; l.tries=l.tried=0;
+                publish(i,1);
+              }
+            } else if(l.up) {
+              l.up=false; l.checking=true; l.failed=false; l.lost=l.slot;
+              l.loss=now; l.pause=now; l.tries=l.tried=0;
+            } else if(l.pending) {
+              if(idle(i) && now-l.started>750) {
+                l.pending=l.cancelling=false;
+                if(l.checking && l.slot!=l.lost) l.failed=true;
+                l.pause=now;
+              } else if(!l.cancelling && now-l.started>12000) {
+                client->disconnect(); l.cancelling=true;
+              }
+            }
+            if(id(mesh_seen)[i]!=l.last_mesh) {
+              l.last_mesh=id(mesh_seen)[i];
+              if(l.state==0 || l.checking) {l.tries=l.tried=0; l.pause=now;}
+              l.checking=l.failed=false;
+              publish(i,1);
+            }
+          }
+          for(int i=0;i<2;++i) {
+            auto &l=lines[i];
+            if(l.checking && l.failed && !l.pending && now-l.loss>=12000 && lines[1-i].up) {
+              publish(i,0); l.checking=false;
+            } else if(l.checking && now-l.loss>=45000) {
+              l.checking=false; publish(i,-1);
+            }
+            if(!l.up && !l.checking && l.state==1 && now-l.last_mesh>90000) publish(i,-1);
+            auto *diag=i?id(status_right):id(status_left);
+            char buf[96];
+            const char *phase=l.up?"GATT OK":l.cancelling?"Desconnectant":l.pending?"Connectant":
+              l.checking?"Verificant":l.state==0?"OFF inferit":l.tries>=4?"Pausa":l.state==1?"ON BLE":"Desconegut";
+            snprintf(buf,sizeof(buf),"%s | %c%d | intents %u",phase,i?'R':'L',l.slot<0?0:l.slot%4+1,l.count);
+            if(diag->state!=buf) diag->publish_state(buf);
+          }
+          if(lines[0].pending || lines[1].pending || now<4000) return;
+          for(int k=0;k<2;k++) {
+            int i=(turn+k)%2;
+            auto &l=lines[i];
+            if(l.up || l.state==0 || !idle(i) || (l.checking && l.failed)) continue;
+            if(l.tries>=4) {
+              if(now-l.pause<120000) continue;
+              l.tries=l.tried=0;
+            }
+            if(now-l.pause<1500) continue;
+            int slot=-1;
+            for(int j=0;j<4;j++) {
+              int candidate=4*i+(l.cursor+j)%4;
+              if((l.tried & (1u<<candidate)) || (l.checking && candidate==l.lost)) continue;
+              if(slot<0 || (id(seen)[candidate] && (!id(seen)[slot] ||
+                  now-id(seen)[candidate]<now-id(seen)[slot]))) slot=candidate;
+            }
+            if(slot<0) continue;
+            uint64_t address=id(air_mac)[slot];
+            if(!address) {
+              auto mac=id(targets)[slot];
+              for(int j=0;j<6;j++){ address=(address<<8)|(mac&255); mac>>=8; }
+            }
+            auto *client=link(i);
+            client->set_address(address);
+            client->set_remote_addr_type(static_cast<esp_ble_addr_type_t>(id(addr_types)[slot]));
+            l.pending=true; l.started=now; l.slot=slot; l.cursor=(slot+1)%4;
+            l.tried |= 1u<<slot; ++l.tries; ++l.count; turn=1-i;
+            client->connect();
+            break;
+          }

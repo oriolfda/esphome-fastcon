@@ -1,0 +1,17 @@
+name: FastCon monitor
+on:
+  push:
+    branches: [fastcon_monitor]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install esphome==2026.12.2
+      - run: esphome config tests/fastcon-monitor.yaml
+      - run: esphome compile tests/fastcon-monitor.yaml
